@@ -1,0 +1,17 @@
+{
+  "indication_for_examination": "",
+  "procedure_performed": "",
+  "procedure_details": "",
+  "medications": [],
+  "findings": {
+    "esophagus": "",
+    "stomach": {
+      "fundus_and_proximal_lesser_curve": "",
+      "antrum": "",
+      "whole_gastric_mucosa": ""
+    },
+    "pylorus": ""
+  },
+  "conclusions": [],
+  "recommendations": ""
+}

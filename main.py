@@ -5,7 +5,7 @@ from jinja2 import Environment, FileSystemLoader
 import webbrowser
 import os
 
-USE_AUDIO = False
+USE_AUDIO = True
 # Groq client
 client = OpenAI(
     api_key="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",
@@ -16,13 +16,43 @@ if USE_AUDIO:
 
     # Load Whisper
     model = WhisperModel(
-        "medium",
+        "large-v3",
         device="cpu",
         compute_type="int8"
     )
 
     # Transcribe audio
-    segments, info = model.transcribe("audio.mpeg")
+    segments, info = model.transcribe(
+    "audio1.mpeg",
+    language="en",
+    beam_size=5,
+    vad_filter=True,
+    initial_prompt="""
+    This is a physician dictating an upper gastrointestinal endoscopy report.
+
+    Common medical terms include:
+    esophagus
+    stomach
+    fundus
+    proximal lesser curve
+    antrum
+    gastric mucosa
+    pylorus
+    duodenum
+    gastritis
+    erosive gastritis
+    gastric ulcer
+    biopsy
+    varices
+    dyspepsia
+    reflux
+    Barrett's esophagus
+    proton pump inhibitor
+    Midazolam
+    Fentanyl
+    """
+)
+    # segments, info = model.transcribe("audio1.mpeg")
 
     text = ""
 

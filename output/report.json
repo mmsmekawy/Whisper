@@ -1,0 +1,32 @@
+{
+    "procedure_type": "Colonoscopy",
+    "indication_for_examination": "Bleeding per rectum",
+    "procedure_performed": "Colonoscopy",
+    "procedure_details": "Colonoscopy performed up to the terminal ileum.",
+    "preparation": "7/9",
+    "medications": [],
+    "findings": {
+        "esophagus": "",
+        "stomach": {
+            "fundus_and_proximal_lesser_curve": "",
+            "antrum": "",
+            "whole_gastric_mucosa": ""
+        },
+        "pylorus": "",
+        "duodenum": "",
+        "terminal_ileum": "Normal mucosal appearance.",
+        "cecum": "",
+        "ascending_colon": "",
+        "transverse_colon": "",
+        "descending_colon": "",
+        "sigmoid_colon": "",
+        "rectum": "",
+        "anus": ""
+    },
+    "biopsies": [],
+    "polyps": [],
+    "conclusions": [
+        "Small internal piles."
+    ],
+    "recommendations": ""
+}

@@ -1,7 +1,9 @@
 {
-  "indication_for_examination": "",
-  "procedure_performed": "",
-  "procedure_details": "",
+  "procedure_type": "Colonoscopy",
+  "indication_for_examination": "Bleeding per rectum",
+  "procedure_performed": "Colonoscopy",
+  "procedure_details": "Colonoscopy performed up to the terminal ileum.",
+  "preparation": "Poor bowel preparation (7/9)",
   "medications": [],
   "findings": {
     "esophagus": "",
@@ -10,8 +12,22 @@
       "antrum": "",
       "whole_gastric_mucosa": ""
     },
-    "pylorus": ""
+    "pylorus": "",
+    "duodenum": "",
+    "terminal_ileum": "Normal mucosal appearance.",
+    "cecum": "",
+    "ascending_colon": "",
+    "transverse_colon": "",
+    "descending_colon": "",
+    "sigmoid_colon": "",
+    "rectum": "",
+    "anus": "",
+    "colon": "Examined colonic mucosa shows no gross abnormality apart from two cords of small internal piles."
   },
-  "conclusions": [],
+  "biopsies": [],
+  "polyps": [],
+  "conclusions": [
+    "Small internal piles."
+  ],
   "recommendations": ""
 }

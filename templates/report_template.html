@@ -1,166 +1,43 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
+
 <head>
-    <meta charset="UTF-8">
-    <title>Endoscopy Findings Report</title>
 
-    <style>
+<meta charset="UTF-8">
 
-        body {
-            font-family: Segoe UI,Arial,sans-serif;
-            color: #1a1a1a;
-            max-width: 850px;
-            margin: 30px auto;
-            padding: 20px;
-            border: 1px solid #ddd;
-        }
+<title>Endoscopy Report</title>
 
-        h2 {
-            font-size: 15px;
-            color: #2f5233;
-            border-bottom: 1px solid #ccc;
-            padding-bottom: 3px;
-            margin-top: 22px;
-            margin-bottom: 8px;
-        }
+<style>
 
-        h3 {
-            font-size: 14px;
-            margin: 10px 0 4px 0;
-            color: #333;
-        }
+body{
+    font-family:Segoe UI,Arial,sans-serif;
+    max-width:900px;
+    margin:40px auto;
+    padding:30px;
+    border:1px solid #ccc;
+    line-height:1.7;
+}
 
-        p, li {
-            font-size: 14px;
-            line-height: 1.5;
-            margin: 4px 0;
-        }
+h1{
+    text-align:center;
+    color:#2f5233;
+}
 
-        .empty {
-            color: #999;
-            font-style: italic;
-        }
+pre{
+    white-space:pre-wrap;
+    font-family:Segoe UI,Arial,sans-serif;
+    font-size:15px;
+}
 
-        ul {
-            padding-left: 20px;
-        }
-    </style>
+</style>
 
 </head>
 
 <body>
 
-    <h2>Indication for Examination</h2>
+<h1>Endoscopy Report</h1>
 
-    <p class="{{ 'empty' if not indication_for_examination else '' }}">
-        {{ indication_for_examination if indication_for_examination else "Not provided" }}
-    </p>
-
-
-    <h2>Procedure Performed</h2>
-
-    <p class="{{ 'empty' if not procedure_performed else '' }}">
-        {{ procedure_performed if procedure_performed else "Not provided" }}
-    </p>
-
-
-    <h2>Procedure Details</h2>
-
-    <p class="{{ 'empty' if not procedure_details else '' }}">
-        {{ procedure_details if procedure_details else "Not provided" }}
-    </p>
-
-
-    <h2>Medications</h2>
-
-    <ul>
-
-        {% if medications %}
-
-        {% for med in medications %}
-        <li>{{ med }}</li>
-        {% endfor %}
-
-        {% else %}
-
-        <li class="empty">None</li>
-
-        {% endif %}
-
-    </ul>
-
-
-    <h2>Findings</h2>
-
-    <h3>Esophagus</h3>
-
-    <p class="{{ 'empty' if not findings.esophagus else '' }}">
-        {{ findings.esophagus if findings.esophagus else "Not provided" }}
-    </p>
-
-
-    <h3>Stomach</h3>
-
-    <ul>
-
-        <li>
-
-            <strong>Fundus / proximal lesser curve:</strong>
-
-            {{ findings.stomach.fundus_and_proximal_lesser_curve if findings.stomach.fundus_and_proximal_lesser_curve else "Not provided" }}
-
-        </li>
-
-        <li>
-
-            <strong>Antrum:</strong>
-
-            {{ findings.stomach.antrum if findings.stomach.antrum else "Not provided" }}
-
-        </li>
-
-        <li>
-
-            <strong>Whole gastric mucosa:</strong>
-
-            {{ findings.stomach.whole_gastric_mucosa if findings.stomach.whole_gastric_mucosa else "Not provided" }}
-
-        </li>
-
-    </ul>
-
-
-    <h3>Pylorus</h3>
-
-    <p class="{{ 'empty' if not findings.pylorus else '' }}">
-        {{ findings.pylorus if findings.pylorus else "Not provided" }}
-    </p>
-
-
-    <h2>Conclusions</h2>
-
-    <ul>
-
-        {% if conclusions %}
-
-        {% for c in conclusions %}
-        <li>{{ c }}</li>
-        {% endfor %}
-
-        {% else %}
-
-        <li class="empty">None</li>
-
-        {% endif %}
-
-    </ul>
-
-
-    <h2>Recommendations</h2>
-
-    <p class="{{ 'empty' if not recommendations else '' }}">
-        {{ recommendations if recommendations else "Not provided" }}
-    </p>
+<pre>{{ formatted_report }}</pre>
 
 </body>
 

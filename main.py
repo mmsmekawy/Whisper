@@ -18,7 +18,7 @@ model = WhisperModel(
 )
 
 segments, info = model.transcribe(
-    "audio6.mpeg",
+    "audio7.mpeg",
     language="en",
     beam_size=5,
     vad_filter=True,
@@ -45,6 +45,9 @@ Gastritis
 Crohn disease
 Ulcerative colitis
 Diverticulosis
+Incompetent cardia
+GERD
+Pyloric ring
 """
 )
 
@@ -95,7 +98,7 @@ Transcript:
 """
 
 response = chat(
-    model="qwen2.5:3b",
+    model="qwen2.5:7b",
     messages=[
         {
             "role": "user",

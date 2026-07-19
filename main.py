@@ -1,7 +1,10 @@
 from faster_whisper import WhisperModel
 from ollama import chat
-from jinja2 import Environment, FileSystemLoader
-import webbrowser
+# from jinja2 import Environment, FileSystemLoader
+# import webbrowser
+from docx import Document
+from docx.shared import Pt
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 import os
 
 # ---------------------------------
@@ -15,7 +18,7 @@ model = WhisperModel(
 )
 
 segments, info = model.transcribe(
-    "audio3.mpeg",
+    "audio6.mpeg",
     language="en",
     beam_size=5,
     vad_filter=True,
@@ -55,10 +58,6 @@ print("TRANSCRIPT")
 print("=" * 60)
 print(text)
 
-# ---------------------------------
-# Prompt
-# ---------------------------------
-
 prompt = f"""
 You are a medical transcription editor.
 
@@ -85,14 +84,15 @@ Rules:
 13. No markdown.
 14. No **.
 15. No #.
+16.If the physician dictates numbered findings such as "number one", "number two", "first", "second", etc., convert them into:
+    1)
+    2)
+    while preserving the original wording after the number.
 
 Transcript:
 
 {text}
 """
-# ---------------------------------
-# Local LLM
-# ---------------------------------
 
 response = chat(
     model="qwen2.5:3b",
@@ -105,8 +105,6 @@ response = chat(
 )
 
 formatted_report = response.message.content.strip()
-
-# Remove markdown if present
 
 if formatted_report.startswith("```"):
     formatted_report = formatted_report.split("\n", 1)[1]
@@ -121,10 +119,8 @@ print("=" * 60)
 print("FORMATTED REPORT")
 print("=" * 60)
 print(formatted_report)
-# ---------------------------------
-# Save report
-# ---------------------------------
 
+# Save report
 os.makedirs("output", exist_ok=True)
 
 with open(
@@ -137,40 +133,62 @@ with open(
 print()
 print("Formatted report saved.")
 
+# DOCX
+document = Document()
+
+style = document.styles["Normal"]
+style.font.name = "Times New Roman"
+style.font.size = Pt(12)
+
+# Hospital Header
+p = document.add_paragraph()
+p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+run = p.add_run("____________________________________________")
+run.bold = True
+run.font.size = Pt(14)
+
+document.add_paragraph()
+
+# Name & Date
+table = document.add_table(rows=1, cols=2)
+table.autofit = True
+
+table.cell(0,0).text = "Name: _______________________"
+table.cell(0,1).text = "Date: _______________________"
+
+document.add_paragraph()
+
+# Report
+for line in formatted_report.splitlines():
+    document.add_paragraph(line)
+
+# Space before signature
+for _ in range(4):
+    document.add_paragraph()
+
+# Endoscopist
+p = document.add_paragraph()
+p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+
+run = p.add_run("Endoscopist")
+run.bold = True
+run.font.size = Pt(12)
+
+document.add_paragraph()
+
+p = document.add_paragraph()
+p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+p.add_run("___________________")
+
 # ---------------------------------
-# HTML
+# Save
 # ---------------------------------
 
-env = Environment(
-    loader=FileSystemLoader("templates")
-)
+os.makedirs("output", exist_ok=True)
 
-template = env.get_template("report_template.html")
+output_file = "output/report.docx"
 
-html = template.render(
-    formatted_report=formatted_report
-)
+document.save(output_file)
 
-with open(
-    "output/report.html",
-    "w",
-    encoding="utf-8"
-) as f:
-    f.write(html)
-
-print("HTML report generated.")
-
-# ---------------------------------
-# Open report
-# ---------------------------------
-
-html_path = os.path.abspath("output/report.html")
-
-webbrowser.open(
-    f"file://{html_path}"
-)
-
-print()
-print("=" * 60)
-print("DONE")
-print("=" * 60)
+os.startfile(os.path.abspath(output_file))

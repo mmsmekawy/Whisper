@@ -1,0 +1,195 @@
+body{
+    margin:0;
+    font-family:Segoe UI,Tahoma,Geneva,Verdana,sans-serif;
+    background:#f4f7fb;
+}
+
+.container{
+
+    min-height:100vh;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    background:linear-gradient(135deg,#e9f4ff,#f8fbff);
+
+}
+
+.card{
+
+    width:520px;
+
+    background:white;
+
+    border-radius:20px;
+
+    padding:40px;
+
+    box-shadow:0 15px 40px rgba(0,0,0,.12);
+
+    text-align:center;
+
+}
+
+h1{
+
+    margin-top:0;
+
+    color:#1b4d89;
+
+}
+
+.subtitle{
+
+    color:#666;
+
+    margin-bottom:35px;
+
+}
+
+.upload-section{
+
+    margin-bottom:25px;
+
+}
+
+.filename{
+
+    margin-top:15px;
+
+    color:#444;
+
+    font-weight:500;
+
+    word-break:break-all;
+
+}
+
+button{
+
+    border:none;
+
+    border-radius:30px;
+
+    cursor:pointer;
+
+    transition:.3s;
+
+    font-size:16px;
+
+    font-weight:600;
+
+}
+
+.primary-btn{
+
+    background:#1976d2;
+
+    color:white;
+
+    padding:14px 40px;
+
+}
+
+.primary-btn:hover{
+
+    background:#1565c0;
+
+    transform:translateY(-2px);
+
+    box-shadow:0 8px 20px rgba(25,118,210,.35);
+
+}
+
+.secondary-btn{
+
+    background:#eceff1;
+
+    color:#333;
+
+    padding:12px 30px;
+
+}
+
+.secondary-btn:hover{
+
+    background:#dfe6eb;
+
+}
+
+.success-btn{
+
+    background:#2e7d32;
+
+    color:white;
+
+    padding:14px 40px;
+
+}
+
+.success-btn:hover{
+
+    background:#1b5e20;
+
+    transform:translateY(-2px);
+
+    box-shadow:0 8px 20px rgba(46,125,50,.35);
+
+}
+
+button:disabled{
+
+    opacity:.6;
+
+    cursor:not-allowed;
+
+    transform:none;
+
+}
+
+.loading{
+
+    margin-top:30px;
+
+}
+
+.spinner{
+
+    width:55px;
+
+    height:55px;
+
+    border:6px solid #e0e0e0;
+
+    border-top:6px solid #1976d2;
+
+    border-radius:50%;
+
+    margin:auto;
+
+    animation:spin 1s linear infinite;
+
+}
+
+.success{
+
+    margin-top:30px;
+
+    color:#2e7d32;
+
+}
+
+@keyframes spin{
+
+    from{
+        transform:rotate(0deg);
+    }
+
+    to{
+        transform:rotate(360deg);
+    }
+
+}

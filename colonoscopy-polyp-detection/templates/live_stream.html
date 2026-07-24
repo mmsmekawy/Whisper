@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Start A Live Stream</title>
+    <link rel="icon" type="image/jpeg" href="../assets/images/fav-icon.jpeg">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Quicksand:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background: #080f3a;
+            margin: 0;
+            font-family: 'Montserrat', Arial, sans-serif;
+            color: #fff;
+        }
+        .upload-header-container {
+            background: linear-gradient(90deg, #25306b 0%, #3ec6e0 100%);
+            border-radius: 0 0 18px 18px;
+            padding: 22px 0 16px 0;
+            min-height: 74px;
+            display: flex;
+            align-items: center;
+            text-align: left;
+            margin-bottom: 28px;
+        }
+        .upload-header {
+            margin: 0;
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: #fff;
+            text-align: left;
+            padding-left: 48px;
+        }
+        .upload-header span {
+            background: #fff;
+            color: #3ec6e0;
+            border-radius: 10px;
+            padding: 2px 10px;
+            margin-left: 8px;
+        }
+        .live-main {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: stretch;
+            gap: 22px;
+            background: #3ec6e0;
+            border-radius: 18px;
+            padding: 54px 32px 54px 32px;
+            margin: 0 18px 0 18px;
+            box-shadow: 0 2px 20px rgba(8, 15, 58, 0.16);
+            min-height: 85vh;
+            height: 85vh;
+            max-height: 100vh;
+        }
+        .live-left {
+            flex: 3 1 700px;
+            background: #fff;
+            border-radius: 14px;
+            min-width: 340px;
+            min-height: 100%;
+            height: 100%;
+            max-width: 100%;
+            box-shadow: 0 2px 12px rgba(8, 15, 58, 0.10);
+            position: relative;
+            margin-right: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .live-right {
+            flex: 1 1 220px;
+            background: #fff;
+            border-radius: 14px;
+            min-width: 180px;
+            min-height: 100%;
+            height: 100%;
+            max-width: 100%;
+            box-shadow: 0 2px 12px rgba(8, 15, 58, 0.10);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-self: stretch;
+        }
+        .live-label {
+            position: absolute;
+            top: -20px;
+            left: 12px;
+            background: #080f3a;
+            color: #fff;
+            font-weight: 700;
+            border-radius: 14px;
+            padding: 6px 18px;
+            font-size: 1rem;
+            z-index: 2;
+            box-shadow: 0 2px 8px rgba(8, 15, 58, 0.11);
+        }
+        
+        @media (max-width: 900px) {
+            .live-main {
+                flex-direction: column;
+                gap: 28px;
+                padding: 24px 2vw;
+            }
+            .live-left, .live-right {
+                min-width: 0;
+                width: 100%;
+            }
+            .live-label {
+                left: 18px;
+                transform: none;
+            }
+            .live-right .live-label {
+                left: 50%;
+                transform: translateX(-50%);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="upload-header-container">
+        <div class="upload-header">Start A Live <span>Stream</span></div>
+    </div>
+    <div class="live-main">
+        <div class="live-left">
+            <div class="live-label">Live Colonoscopy</div>
+            <video id="liveVideo" style="width:100%; height:100%; object-fit:cover; border-radius:14px; background:#000;" autoplay muted></video>
+            <canvas id="videoCanvas" style="display:none;"></canvas>
+            <div id="processingControls" style="position:absolute; bottom:20px; left:20px; right:20px; display:flex; gap:10px; justify-content:center;">
+                <button id="startProcessingBtn" style="background:#00aa00; color:#fff; border:none; border-radius:20px; padding:12px 24px; font-weight:600; cursor:pointer; transition:all 0.2s;">Start AI Processing</button>
+                <button id="stopProcessingBtn" style="background:#ff4444; color:#fff; border:none; border-radius:20px; padding:12px 24px; font-weight:600; cursor:pointer; transition:all 0.2s; display:none;">Stop Processing</button>
+            </div>
+            <div id="processingStatus" style="position:absolute; top:20px; right:20px; background:rgba(0,0,0,0.7); color:#fff; padding:8px 16px; border-radius:20px; font-size:0.9rem; display:none;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <div style="width:8px; height:8px; background:#00ff00; border-radius:50%; animation:pulse 1s infinite;"></div>
+                    AI Processing Active
+                </div>
+            </div>
+            <style>
+                @keyframes pulse {
+                    0%, 100% { opacity: 1; }
+                    50% { opacity: 0.5; }
+                }
+                #clearResultsBtn:hover {
+                    background: #ff4444 !important;
+                    transform: scale(1.05);
+                    box-shadow: 0 2px 8px rgba(255, 68, 68, 0.3);
+                }
+            </style>
+        </div>
+        <div class="live-right">
+            <div class="live-label">AI Detection Results</div>
+            <div style="padding:15px; border-bottom:1px solid #eee; background:#f8f9fa;">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+                    <div style="display:flex; align-items:center; gap:8px; font-size:0.9rem; color:#333;">
+                        <label for="mirrorToggle" style="font-weight:600;">Mirror Video:</label>
+                        <input type="checkbox" id="mirrorToggle" style="width:16px; height:16px; cursor:pointer;" checked>
+                    </div>
+                    <button id="clearResultsBtn" style="background:#666; color:#fff; border:none; border-radius:8px; padding:6px 12px; font-size:0.9rem; font-weight:600; cursor:pointer; transition:all 0.2s;">Clear All</button>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; font-size:0.9rem; color:#333;">
+                    <label for="cameraSelect" style="font-weight:600;">Camera:</label>
+                    <select id="cameraSelect" style="padding:4px 8px; border-radius:4px; border:1px solid #ddd; font-size:0.9rem; cursor:pointer;">
+                        <option value="">Loading cameras...</option>
+                    </select>
+                </div>
+            </div>
+            <div id="detectionResults" style="padding:20px; height:calc(100% - 60px); overflow-y:auto;">
+                <div style="text-align:center; color:#666; margin-top:50px;">
+                    <div style="font-size:2rem; margin-bottom:10px;">🤖</div>
+                    <div>Start AI processing to see real-time polyp detection results</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <footer class="site-footer" style="background:linear-gradient(90deg, #25306b 0%, #3ec6e0 100%); color:#fff; text-align:center; font-size:1rem; padding:22px 0 16px 0; min-height:74px; border-radius:18px 18px 0 0; margin-top:36px;">
+        <div class="footer-content footer-centered">
+            <div class="footer-branding">
+                <img src="../assets/images/colonScopy.png" alt="Colonoscopy Logo" class="footer-logo-img" style="width:44px;height:44px;object-fit:contain;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(8,15,58,0.11);margin-right:12px;vertical-align:middle;">
+                <span class="footer-title" style="font-weight:800;font-size:1.22rem;letter-spacing:1px;">Early Detection AI</span>
+            </div>
+        </div>
+        <div class="footer-bottom" style="margin-top:8px;">&copy; 2025 Early Detection AI. All rights reserved.</div>
+    </footer>
+    <script>
+        // Camera detection and streaming functionality
+        const liveVideo = document.getElementById('liveVideo');
+        const videoCanvas = document.getElementById('videoCanvas');
+        const startProcessingBtn = document.getElementById('startProcessingBtn');
+        const stopProcessingBtn = document.getElementById('stopProcessingBtn');
+        const processingStatus = document.getElementById('processingStatus');
+        const detectionResults = document.getElementById('detectionResults');
+        
+        let isProcessing = false;
+        let processingInterval = null;
+        let detectionCount = 0;
+        let mirrorToggle = document.getElementById('mirrorToggle');
+        let cameraSelect = document.getElementById('cameraSelect');
+        let availableCameras = [];
+        
+        // Function to get available video devices
+        async function getAvailableCameras() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const videoDevices = devices.filter(device => device.kind === 'videoinput');
+                return videoDevices;
+            } catch (error) {
+                console.error('Error enumerating devices:', error);
+                return [];
+            }
+        }
+        
+        // Function to start video stream with specified device
+        async function startVideoStream(deviceId = null) {
+            try {
+                const constraints = {
+                    video: {
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 },
+                        frameRate: { ideal: 30 }
+                    }
+                };
+                
+                // If deviceId is provided, use that specific camera
+                if (deviceId) {
+                    constraints.video.deviceId = { exact: deviceId };
+                }
+                
+                const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                liveVideo.srcObject = stream;
+                
+                // Show success message
+                console.log('Video stream started successfully');
+                
+            } catch (error) {
+                console.error('Error starting video stream:', error);
+                // Fallback to any available camera
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                    liveVideo.srcObject = stream;
+                } catch (fallbackError) {
+                    console.error('Fallback camera also failed:', fallbackError);
+                    // Show error message to user
+                    liveVideo.style.display = 'none';
+                    const errorDiv = document.createElement('div');
+                    errorDiv.style.cssText = 'display:flex; align-items:center; justify-content:center; height:100%; color:#666; font-size:1.1rem;';
+                    errorDiv.textContent = 'No camera available. Please connect a camera and refresh the page.';
+                    document.querySelector('.live-left').appendChild(errorDiv);
+                }
+            }
+        }
+        
+        // Function to prioritize external/HDMI cameras over built-in cameras
+        function prioritizeCameras(cameras) {
+            // Enhanced keywords for external/HDMI devices
+            const externalKeywords = [
+                'hdmi', 'external', 'usb', 'capture', 'device', 'card', 'video', 'input',
+                'colonscope', 'colonoscope', 'endoscope', 'medical', 'surgical',
+                'blackmagic', 'elgato', 'avermedia', 'roxio', 'hauppauge',
+                'pci', 'pcie', 'firewire', 'thunderbolt', 'displayport'
+            ];
+            
+            const builtInKeywords = [
+                'front', 'back', 'selfie', 'built-in', 'integrated', 'internal',
+                'laptop', 'notebook', 'webcam', 'facetime', 'camera'
+            ];
+            
+            return cameras.sort((a, b) => {
+                const aLabel = a.label.toLowerCase();
+                const bLabel = b.label.toLowerCase();
+                
+                // Check if either camera has external keywords
+                const aIsExternal = externalKeywords.some(keyword => aLabel.includes(keyword));
+                const bIsExternal = externalKeywords.some(keyword => bLabel.includes(keyword));
+                
+                // Check if either camera has built-in keywords
+                const aIsBuiltIn = builtInKeywords.some(keyword => aLabel.includes(keyword));
+                const bIsBuiltIn = builtInKeywords.some(keyword => bLabel.includes(keyword));
+                
+                // Prioritize external cameras
+                if (aIsExternal && !bIsExternal) return -1;
+                if (!aIsExternal && bIsExternal) return 1;
+                
+                // If both are external or both are built-in, prefer non-built-in
+                if (aIsBuiltIn && !bIsBuiltIn) return 1;
+                if (!aIsBuiltIn && bIsBuiltIn) return -1;
+                
+                // Additional priority: prefer devices with higher resolution capabilities
+                // This often indicates external/HDMI devices
+                const aHasHighRes = aLabel.includes('4k') || aLabel.includes('1080') || aLabel.includes('hd');
+                const bHasHighRes = bLabel.includes('4k') || bLabel.includes('1080') || bLabel.includes('hd');
+                
+                if (aHasHighRes && !bHasHighRes) return -1;
+                if (!aHasHighRes && bHasHighRes) return 1;
+                
+                // If still tied, use alphabetical order
+                return aLabel.localeCompare(bLabel);
+            });
+        }
+        
+        // Function to populate camera dropdown
+        function populateCameraDropdown(cameras) {
+            cameraSelect.innerHTML = '';
+            availableCameras = cameras;
+            
+            cameras.forEach((camera, index) => {
+                const option = document.createElement('option');
+                option.value = camera.deviceId;
+                option.textContent = camera.label || `Camera ${index + 1}`;
+                cameraSelect.appendChild(option);
+            });
+            
+            // Select the first (prioritized) camera
+            if (cameras.length > 0) {
+                cameraSelect.value = cameras[0].deviceId;
+            }
+        }
+        
+        // Function to handle camera switching
+        async function switchCamera(deviceId) {
+            try {
+                // Stop current stream
+                if (liveVideo.srcObject) {
+                    liveVideo.srcObject.getTracks().forEach(track => track.stop());
+                }
+                
+                // Start new stream
+                await startVideoStream(deviceId);
+                console.log('Switched to camera:', deviceId);
+            } catch (error) {
+                console.error('Error switching camera:', error);
+            }
+        }
+        
+        // Main function to initialize camera
+        async function initializeCamera() {
+            try {
+                // Request permission first
+                await navigator.mediaDevices.getUserMedia({ video: true });
+                
+                // Get available cameras
+                const cameras = await getAvailableCameras();
+                
+                if (cameras.length === 0) {
+                    throw new Error('No cameras found');
+                }
+                
+                // Prioritize external/HDMI cameras
+                const prioritizedCameras = prioritizeCameras(cameras);
+                
+                console.log('Available cameras:', prioritizedCameras.map(c => c.label));
+                
+                // Populate camera dropdown
+                populateCameraDropdown(prioritizedCameras);
+                
+                // Start with the first (preferred) camera
+                await startVideoStream(prioritizedCameras[0].deviceId);
+                
+            } catch (error) {
+                console.error('Error initializing camera:', error);
+                // Try fallback to any available camera
+                await startVideoStream();
+            }
+        }
+        
+        // Function to capture frame from video
+        function captureFrame() {
+            if (!liveVideo.videoWidth || !liveVideo.videoHeight) return null;
+            
+            const canvas = videoCanvas;
+            const ctx = canvas.getContext('2d');
+            
+            // Set canvas size to match video
+            canvas.width = liveVideo.videoWidth;
+            canvas.height = liveVideo.videoHeight;
+            
+            // Draw the current video frame to canvas
+            ctx.drawImage(liveVideo, 0, 0, canvas.width, canvas.height);
+            
+            // Convert to blob
+            return new Promise((resolve) => {
+                canvas.toBlob(resolve, 'image/jpeg', 0.8);
+            });
+        }
+        
+        // Function to process a single frame
+        async function processFrame() {
+            try {
+                const frameBlob = await captureFrame();
+                if (!frameBlob) return;
+                
+                const formData = new FormData();
+                formData.append('image', frameBlob, 'frame.jpg');
+                
+                const response = await fetch('http://localhost:5000/api/process-image', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success && result.detection_count > 0) {
+                    // Add detection result to the right panel
+                    addDetectionResult(result);
+                }
+                
+            } catch (error) {
+                console.error('Error processing frame:', error);
+            }
+        }
+        
+        // Function to update video mirroring
+        function updateVideoMirroring() {
+            if (mirrorToggle.checked) {
+                liveVideo.style.transform = 'scaleX(-1)';
+            } else {
+                liveVideo.style.transform = 'scaleX(1)';
+            }
+        }
+        
+        // Function to add detection result to the results panel
+        function addDetectionResult(result) {
+            detectionCount++;
+            
+            const resultDiv = document.createElement('div');
+            resultDiv.style.cssText = `
+                background: #f8f9fa;
+                border: 2px solid #ff4444;
+                border-radius: 12px;
+                padding: 15px;
+                margin-bottom: 15px;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            `;
+            
+            const timestamp = new Date().toLocaleTimeString();
+            const resultImage = document.createElement('img');
+            resultImage.src = 'data:image/jpeg;base64,' + result.result_image;
+            
+            // Apply mirroring to detected images based on current toggle state
+            if (mirrorToggle.checked) {
+                resultImage.style.cssText = 'width:100%; border-radius:8px; margin-bottom:10px; transform: scaleX(-1);';
+            } else {
+                resultImage.style.cssText = 'width:100%; border-radius:8px; margin-bottom:10px; transform: scaleX(1);';
+            }
+            
+            resultDiv.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <div style="color:#ff4444; font-weight:700; font-size:1.1rem;">
+                        ⚠️ ${result.detection_count} Polyp(s) Detected!
+                    </div>
+                    <div style="color:#666; font-size:0.9rem;">${timestamp}</div>
+                </div>
+            `;
+            
+            resultDiv.appendChild(resultImage);
+            
+            // Add to the top of results
+            detectionResults.insertBefore(resultDiv, detectionResults.firstChild);
+            
+            // Keep only last 10 results
+            const results = detectionResults.querySelectorAll('div');
+            if (results.length > 10) {
+                results[results.length - 1].remove();
+            }
+        }
+        
+        // Function to start real-time processing
+        function startProcessing() {
+            if (isProcessing) return;
+            
+            isProcessing = true;
+            startProcessingBtn.style.display = 'none';
+            stopProcessingBtn.style.display = 'block';
+            processingStatus.style.display = 'block';
+            
+            // Process frames every 2 seconds
+            processingInterval = setInterval(processFrame, 2000);
+            
+            console.log('Started real-time processing');
+        }
+        
+        // Function to stop real-time processing
+        function stopProcessing() {
+            if (!isProcessing) return;
+            
+            isProcessing = false;
+            startProcessingBtn.style.display = 'block';
+            stopProcessingBtn.style.display = 'none';
+            processingStatus.style.display = 'none';
+            
+            if (processingInterval) {
+                clearInterval(processingInterval);
+                processingInterval = null;
+            }
+            
+            console.log('Stopped real-time processing');
+        }
+        
+        // Function to clear all results manually
+        function clearAllResults() {
+            detectionResults.innerHTML = `
+                <div style="text-align:center; color:#666; margin-top:50px;">
+                    <div style="font-size:2rem; margin-bottom:10px;">🤖</div>
+                    <div>Start AI processing to see real-time polyp detection results</div>
+                </div>
+            `;
+            detectionCount = 0;
+        }
+        
+        // Event listeners for processing controls
+        startProcessingBtn.addEventListener('click', startProcessing);
+        stopProcessingBtn.addEventListener('click', stopProcessing);
+        document.getElementById('clearResultsBtn').addEventListener('click', clearAllResults);
+        mirrorToggle.addEventListener('change', updateVideoMirroring);
+        cameraSelect.addEventListener('change', (e) => switchCamera(e.target.value));
+        
+        // Initialize camera when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCamera();
+            updateVideoMirroring(); // Initialize mirroring state
+        });
+        
+        // Handle video errors
+        liveVideo.addEventListener('error', function() {
+            console.error('Video element error:', liveVideo.error);
+        });
+        
+        // Handle video loading
+        liveVideo.addEventListener('loadedmetadata', function() {
+            console.log('Video metadata loaded');
+        });
+    </script>
+</body>
+</html>

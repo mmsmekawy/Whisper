@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lets Check Your Video</title>
+    <link rel="icon" type="image/jpeg" href="../assets/images/fav-icon.jpeg">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Quicksand:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background: #080f3a;
+            margin: 0;
+            font-family: 'Montserrat', Arial, sans-serif;
+            color: #fff;
+        }
+        .upload-header-container {
+            background: linear-gradient(90deg, #25306b 0%, #3ec6e0 100%);
+            border-radius: 0 0 18px 18px;
+            padding: 22px 0 16px 0;
+            min-height: 74px;
+            display: flex;
+            align-items: center;
+            text-align: left;
+            margin-bottom: 28px;
+        }
+        .upload-header {
+            margin: 0;
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: #fff;
+            text-align: left;
+            padding-left: 32px;
+        }
+        .upload-header span {
+            background: #fff;
+            color: #3ec6e0;
+            border-radius: 10px;
+            padding: 2px 10px;
+            margin-left: 8px;
+        }
+        .video-main {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: center;
+            background: #3ec6e0;
+            border-radius: 18px;
+            padding: 32px 8px 32px 8px;
+            margin: 0 8px 0 8px;
+            box-shadow: 0 2px 20px rgba(8, 15, 58, 0.16);
+            min-height: 80vh;
+        }
+        .video-left {
+            flex: 1;
+            background: #fff;
+            border-radius: 14px;
+            min-width: 320px;
+            min-height: 600px;
+            height: 600px;
+            max-width: 100%;
+            box-shadow: 0 2px 12px rgba(8, 15, 58, 0.10);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: stretch;
+            padding: 0;
+            overflow: visible;
+        }
+        .processed-video, .video-preview {
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            border-radius: 14px;
+            background: #000;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        .video-label {
+            position: absolute;
+            top: -20px;
+            left: 24px;
+            background: #080f3a;
+            color: #fff;
+            font-weight: 700;
+            border-radius: 14px;
+            padding: 6px 18px;
+            font-size: 1rem;
+            z-index: 10;
+            box-shadow: 0 2px 8px rgba(8, 15, 58, 0.18);
+            pointer-events: none;
+        }
+        .upload-btn {
+            background: #3191c6;
+            color: #fff;
+            border: none;
+            border-radius: 14px;
+            padding: 18px 44px;
+            font-size: 1.18rem;
+            font-weight: 700;
+            margin: 0 auto 24px auto;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(8, 15, 58, 0.07);
+            transition: background 0.2s;
+            display: block;
+        }
+        .upload-btn:hover {
+            background: #25306b;
+        }
+        .process-btn {
+            background: #080f3a;
+            color: #fff;
+            border: 4px solid #3191c6;
+            border-radius: 28px;
+            padding: 14px 38px;
+            font-size: 1.15rem;
+            font-weight: 800;
+            margin: 0 auto;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(8, 15, 58, 0.07);
+            transition: background 0.2s, color 0.2s;
+            display: block;
+        }
+        .process-btn:hover {
+            background: #3191c6;
+            color: #fff;
+        }
+        .upload-icon {
+            font-size: 4rem;
+            color: #3191c6;
+            margin-bottom: 12px;
+        }
+        .video-upload-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            width: 100%;
+            position: relative;
+        }
+        .video-upload-label {
+            font-weight: 700;
+            color: #080f3a;
+            font-size: 1.08rem;
+            margin-top: 12px;
+        }
+        .loading-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #080f3a;
+        }
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3191c6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 16px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .detection-info {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            right: 12px;
+            background: rgba(8, 15, 58, 0.9);
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .detection-count {
+            color: #ff4444;
+            font-weight: 700;
+        }
+        .error-message {
+            color: #ff4444;
+            text-align: center;
+            padding: 20px;
+            font-weight: 600;
+        }
+        #detectionDetails {
+            background: #fff;
+            border-radius: 8px;
+            margin: 10px;
+            box-shadow: 0 2px 8px rgba(8, 15, 58, 0.1);
+        }
+        #detectionLog {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.75rem;
+            line-height: 1.4;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        #detectionLog div {
+            border-bottom: 1px solid #e9ecef;
+            padding: 3px 0;
+            margin-bottom: 3px;
+        }
+        #detectionLog div:last-child {
+            border-bottom: none;
+        }
+        @media (max-width: 900px) {
+            .video-main {
+                flex-direction: column;
+                padding: 16px 2vw;
+                min-height: 90vh;
+            }
+            .video-left {
+                min-width: 0;
+                width: 100%;
+                height: 400px;
+                min-height: 400px;
+            }
+            .video-label {
+                left: 18px;
+                transform: none;
+            }
+        }
+        .upload-btn:hover, .process-btn:hover {
+            background: #25306b;
+            color: #fff;
+            transform: scale(1.07);
+        }
+        .upload-btn:disabled, .process-btn:disabled {
+            background: #6c757d;
+            color: #fff;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .upload-btn:disabled:hover, .process-btn:disabled:hover {
+            background: #6c757d;
+            color: #fff;
+            transform: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="upload-header-container">
+        <div class="upload-header">Lets Check Your <span>Video</span></div>
+    </div>
+    <div class="video-main">
+        <div class="video-left">
+            <div class="video-label">Your Video</div>
+            <div class="video-upload-section" id="leftSection">
+                <input type="file" id="videoFileInput" class="file-input" accept="video/*" style="display:none;">
+                <video id="videoPreview" class="video-preview" controls style="display:none; width:100%; height:100%; object-fit:cover; border-radius:14px; background:#000;"></video>
+                <video id="processedVideo" class="processed-video" controls style="display:none; width:100%; height:100%; object-fit:cover; border-radius:14px; background:#000;"></video>
+                <button class="upload-btn" id="uploadBtn">Upload Here</button>
+            </div>
+            <div class="loading-container" id="loadingContainer">
+                <div class="loading-spinner"></div>
+                <div>Processing video with AI model...</div>
+                <div style="font-size: 0.9rem; margin-top: 8px;">This may take a few minutes</div>
+            </div>
+
+        </div>
+    </div>
+    <div style="width:100%; display:flex; justify-content:center; margin-top:18px;">
+        <button class="upload-btn" id="changeVideoBtn" style="display:none; max-width:340px; width:100%;">Change Video</button>
+    </div>
+    
+    <footer class="site-footer" style="background:linear-gradient(90deg, #25306b 0%, #3ec6e0 100%); color:#fff; text-align:center; font-size:1rem; padding:22px 0 16px 0; min-height:74px; border-radius:18px 18px 0 0; margin-top:36px;">
+        <div class="footer-content footer-centered">
+            <div class="footer-branding">
+                <img src="../assets/images/colonScopy.png" alt="Colonoscopy Logo" class="footer-logo-img" style="width:44px;height:44px;object-fit:contain;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(8,15,58,0.11);margin-right:12px;vertical-align:middle;">
+                <span class="footer-title" style="font-weight:800;font-size:1.22rem;letter-spacing:1px;">Early Detection AI</span>
+            </div>
+        </div>
+        <div class="footer-bottom" style="margin-top:8px;">&copy; 2025 Early Detection AI. All rights reserved.</div>
+    </footer>
+    <script>
+        const uploadBtn = document.getElementById('uploadBtn');
+        const videoFileInput = document.getElementById('videoFileInput');
+        const videoPreview = document.getElementById('videoPreview');
+        const processedVideo = document.getElementById('processedVideo');
+        const changeVideoBtn = document.getElementById('changeVideoBtn');
+        const loadingContainer = document.getElementById('loadingContainer');
+        const leftSection = document.getElementById('leftSection');
+
+        let currentFile = null;
+        let currentAbortController = null;
+
+        // Open file dialog on upload button click
+        uploadBtn.addEventListener('click', function() {
+            videoFileInput.click();
+        });
+
+        // Open file dialog on change video button click
+        changeVideoBtn.addEventListener('click', function() {
+            videoFileInput.click();
+        });
+
+        // Handle file selection
+        videoFileInput.addEventListener('change', async function(event) {
+            const file = event.target.files[0];
+            if (file && file.type.startsWith('video/')) {
+                currentFile = file;
+                const videoURL = URL.createObjectURL(file);
+                videoPreview.src = videoURL;
+                videoPreview.style.display = 'block';
+                processedVideo.style.display = 'none';
+                uploadBtn.style.display = 'none';
+                changeVideoBtn.style.display = 'block';
+                changeVideoBtn.disabled = true;
+                // Abort previous request if still running
+                if (currentAbortController) {
+                    currentAbortController.abort();
+                }
+                currentAbortController = new AbortController();
+                // Start processing automatically
+                await processVideo(file, currentAbortController.signal);
+            } else {
+                alert('Please select a valid video file.');
+            }
+        });
+
+        async function processVideo(file, signal) {
+            try {
+                // Show loading state
+                loadingContainer.style.display = 'flex';
+                videoPreview.style.display = 'none';
+                processedVideo.style.display = 'none';
+                changeVideoBtn.disabled = true;
+                // Create FormData and send to server
+                const formData = new FormData();
+                formData.append('video', file);
+
+                const response = await fetch('http://localhost:5000/api/process-video', {
+                    method: 'POST',
+                    body: formData,
+                    signal: signal
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // Hide loading and show processed video in left card
+                    loadingContainer.style.display = 'none';
+                    // Display processed video in the left card
+                    const processedVideoBlob = base64ToBlob(result.processed_video, 'video/mp4');
+                    const processedVideoURL = URL.createObjectURL(processedVideoBlob);
+                    processedVideo.src = processedVideoURL;
+                    processedVideo.style.display = 'block';
+                    videoPreview.style.display = 'none';
+                    changeVideoBtn.disabled = false;
+                    console.log('Video processed successfully');
+                } else {
+                    throw new Error(result.error || 'Failed to process video');
+                }
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    console.log('Previous video processing aborted.');
+                    // Optionally reset UI here
+                    loadingContainer.style.display = 'none';
+                    changeVideoBtn.disabled = false;
+                    return;
+                }
+                console.error('Error processing video:', error);
+                // Hide loading and show error
+                loadingContainer.style.display = 'none';
+                videoPreview.style.display = 'block';
+                // Show error message as alert
+                alert(`Error processing video: ${error.message}`);
+                changeVideoBtn.disabled = false;
+            }
+        }
+
+        function base64ToBlob(base64, mimeType) {
+            const byteCharacters = atob(base64);
+            const byteNumbers = new Array(byteCharacters.length);
+            for (let i = 0; i < byteCharacters.length; i++) {
+                byteNumbers[i] = byteCharacters.charCodeAt(i);
+            }
+            const byteArray = new Uint8Array(byteNumbers);
+            return new Blob([byteArray], { type: mimeType });
+        }
+    </script>
+</body>
+</html>

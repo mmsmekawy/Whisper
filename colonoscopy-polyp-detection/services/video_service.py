@@ -1,0 +1,122 @@
+import os
+import tempfile
+import subprocess
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "model"))
+
+from polyp_det import process_video_to_memory
+
+from services.model_service import model_service
+from services.process_manager import process_manager
+
+
+def process_video(file, session_id=None):
+    """
+    Process an uploaded video.
+
+    Returns:
+        (video_data, log_data)
+    """
+
+    if not model_service.is_loaded():
+        raise Exception(
+            "Model not loaded. Please check if the model file exists."
+        )
+
+    input_temp = tempfile.NamedTemporaryFile(
+        delete=False,
+        suffix=".mp4"
+    )
+
+    try:
+        file.save(input_temp.name)
+        input_temp.close()
+
+        if session_id and process_manager.is_cancelled(session_id):
+            raise Exception("Processing was cancelled")
+
+        model = model_service.get_model()
+        device = model_service.get_device()
+
+        video_data, log_data = process_video_to_memory(
+            input_temp.name,
+            model,
+            device
+        )
+
+        if session_id and process_manager.is_cancelled(session_id):
+            raise Exception("Processing was cancelled")
+
+        if video_data is None:
+            raise Exception("Failed to process video")
+
+        return video_data, log_data
+
+    finally:
+        try:
+            if os.path.exists(input_temp.name):
+                os.unlink(input_temp.name)
+        except OSError:
+            pass
+
+
+def convert_to_playable_mp4(file, timeout=120):
+    """
+    Transcode an uploaded video (any format ffmpeg can read - wmv, mov, avi, etc.)
+    into a browser-playable H.264/AAC MP4. This is a fast re-encode, not AI
+    processing, meant purely so the <video> tag can display it.
+
+    Returns:
+        bytes of the converted MP4 file.
+
+    Raises:
+        RuntimeError if ffmpeg is missing or the conversion fails.
+    """
+    input_temp = tempfile.NamedTemporaryFile(
+        delete=False,
+        suffix=os.path.splitext(file.filename or "")[1] or ".bin"
+    )
+    output_path = input_temp.name + "_converted.mp4"
+
+    try:
+        file.save(input_temp.name)
+        input_temp.close()
+
+        try:
+            result = subprocess.run(
+                [
+                    "ffmpeg", "-y",
+                    "-i", input_temp.name,
+                    "-c:v", "libx264",
+                    "-preset", "veryfast",
+                    "-crf", "23",
+                    "-pix_fmt", "yuv420p",
+                    "-c:a", "aac",
+                    "-movflags", "+faststart",
+                    output_path,
+                ],
+                capture_output=True,
+                timeout=timeout,
+            )
+        except FileNotFoundError:
+            raise RuntimeError(
+                "ffmpeg is not installed or not on PATH. Install it "
+                "(e.g. 'sudo apt install ffmpeg' on Ubuntu/Debian, "
+                "'brew install ffmpeg' on macOS, or add an ffmpeg build "
+                "to PATH on Windows), then restart the server."
+            )
+
+        if result.returncode != 0:
+            stderr_tail = result.stderr.decode(errors="ignore")[-800:]
+            raise RuntimeError(f"ffmpeg conversion failed: {stderr_tail}")
+
+        with open(output_path, "rb") as f:
+            return f.read()
+
+    finally:
+        for p in (input_temp.name, output_path):
+            try:
+                if os.path.exists(p):
+                    os.unlink(p)
+            except OSError:
+                pass

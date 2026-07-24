@@ -14,6 +14,7 @@ import uuid
 import threading
 import time
 from polyp_det import example, val_transform, run_inference, process_video, process_video_to_memory
+from flask import render_template
 
 app = Flask(__name__)
 CORS(app)
@@ -261,10 +262,9 @@ def health_check():
         'device': device
     })
 
-@app.route('/')
+@app.route("/")
 def index():
-    """Serve the main page"""
-    return send_file('index.html')
+    return render_template("index.html")
 
 @app.route('/upload.html')
 def upload():

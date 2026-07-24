@@ -1,0 +1,141 @@
+# ======================================================
+# Python
+# ======================================================
+
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+*.so
+
+# Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+
+# Environment Variables
+.env
+.env.*
+!.env.example
+
+# Flask
+instance/
+.webassets-cache/
+
+# Testing
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# Type Checkers
+.mypy_cache/
+.pytype/
+.pyre/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ======================================================
+# Angular / Node.js
+# ======================================================
+
+node_modules/
+dist/
+.angular/
+.angular-cache/
+coverage/
+.npm/
+.eslintcache
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ======================================================
+# Visual Studio Code
+# ======================================================
+
+.vscode/
+
+# ======================================================
+# Visual Studio
+# ======================================================
+
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# ======================================================
+# JetBrains
+# ======================================================
+
+.idea/
+
+# ======================================================
+# Build
+# ======================================================
+
+bin/
+obj/
+build/
+out/
+publish/
+
+# ======================================================
+# Databases
+# ======================================================
+
+*.db
+*.sqlite
+*.sqlite3
+
+# ======================================================
+# Temporary
+# ======================================================
+
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+
+# ======================================================
+# OS
+# ======================================================
+
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# ======================================================
+# Models / AI (optional)
+# Uncomment if models are downloaded locally
+# ======================================================
+
+# model/*.pt
+# model/*.pth
+# model/*.onnx
+# model/*.bin
+# model/*.gguf
+# huggingface/
+# .cache/
+
+# ======================================================
+# Archives
+# ======================================================
+
+*.zip
+*.7z
+*.tar
+*.gz
+*.rar

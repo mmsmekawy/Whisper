@@ -1,0 +1,133 @@
+body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    background: #0d0d0d;
+    color: #ffffff;
+}
+
+.container {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background:
+        radial-gradient(circle at top, #2a2a2a 0%, #111111 45%, #050505 100%);
+    padding: 30px;
+}
+
+.card {
+    width: 550px;
+    background: rgba(25, 25, 25, 0.9);
+    backdrop-filter: blur(15px);
+    border: 1px solid rgba(255, 193, 7, 0.15);
+    border-radius: 24px;
+    padding: 45px;
+    text-align: center;
+    box-shadow:
+        0 0 30px rgba(255, 193, 7, 0.08),
+        0 15px 50px rgba(0, 0, 0, 0.6);
+}
+
+h1 {
+    margin-top: 0;
+    color: #ffc107;
+    font-size: 34px;
+    letter-spacing: 1px;
+}
+
+.subtitle {
+    color: #b5b5b5;
+    margin-bottom: 35px;
+    font-size: 16px;
+}
+
+.upload-section {
+    margin-bottom: 30px;
+}
+
+.filename {
+    margin-top: 18px;
+    color: #ffd54f;
+    font-weight: 500;
+    word-break: break-word;
+}
+
+button {
+    border: none;
+    border-radius: 40px;
+    cursor: pointer;
+    transition: all .35s ease;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.primary-btn {
+    background: linear-gradient(135deg, #ffc107, #ff9800);
+    color: #111;
+    padding: 15px 42px;
+}
+
+.primary-btn:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 30px rgba(255, 193, 7, .45);
+}
+
+.secondary-btn {
+    background: #2c2c2c;
+    color: #ffffff;
+    padding: 13px 32px;
+    border: 1px solid #555;
+}
+
+.secondary-btn:hover {
+    background: #3d3d3d;
+    border-color: #ffc107;
+}
+
+.success-btn {
+    background: linear-gradient(135deg, #fdd835, #ffb300);
+    color: #111;
+    padding: 15px 42px;
+}
+
+.success-btn:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 30px rgba(255, 193, 7, .45);
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.loading {
+    margin-top: 35px;
+}
+
+.spinner {
+    width: 60px;
+    height: 60px;
+    border: 6px solid rgba(255,255,255,.12);
+    border-top: 6px solid #ffc107;
+    border-radius: 50%;
+    margin: auto;
+    animation: spin 1s linear infinite;
+}
+
+.success {
+    margin-top: 35px;
+    color: #ffd54f;
+    font-weight: 600;
+    font-size: 18px;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}

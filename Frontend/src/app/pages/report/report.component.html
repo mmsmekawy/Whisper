@@ -1,0 +1,67 @@
+<div class="container">
+
+    <div class="card">
+
+        <h1>Medical Report Generator</h1>
+
+        <p class="subtitle">
+            Upload an audio recording and generate a formatted endoscopy report.
+        </p>
+
+        <div class="upload-section">
+
+            <input
+                #fileInput
+                type="file"
+                accept=".mp3,.wav,.mpeg,.m4a"
+                hidden
+                (change)="onFileSelected($event)">
+
+            <button
+                class="secondary-btn"
+                (click)="fileInput.click()">
+
+                📁 Choose Audio File
+
+            </button>
+
+            <p class="filename" *ngIf="selectedFile">
+                {{ selectedFile.name }}
+            </p>
+
+        </div>
+
+        <button
+            class="primary-btn"
+            (click)="generateReport()"
+            [disabled]="loading">
+
+            Generate Report
+
+        </button>
+
+        <div class="loading" *ngIf="loading">
+
+            <div class="spinner"></div>
+
+            <p>Processing audio... Please wait.</p>
+
+        </div>
+
+        <div class="success" *ngIf="reportReady">
+
+            <!-- <h3>✔ Report Ready</h3> -->
+
+            <button
+                class="success-btn"
+                (click)="saveReport()">
+
+                Save Report
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>

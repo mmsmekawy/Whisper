@@ -1,0 +1,23 @@
+# Git version control
+.git
+.gitignore
+
+# Python cache and environments
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+env/
+venv/
+venv311/
+
+# Node modules and build outputs for frontend
+Frontend/node_modules/
+Frontend/dist/
+Frontend/.angular/
+
+# Docker build logs and data volumes
+ollama_data/
+*.log
+.DS_Store

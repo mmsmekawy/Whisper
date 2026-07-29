@@ -254,244 +254,244 @@
         <div class="footer-bottom" style="margin-top:8px;">&copy; 2025 Early Detection AI. All rights reserved.</div>
     </footer>
     <script>
-        const uploadBtn = document.getElementById('uploadBtn');
-        const videoFileInput = document.getElementById('videoFileInput');
-        const videoPreview = document.getElementById('videoPreview');
-        const changeVideoBtn = document.getElementById('changeVideoBtn');
-        const leftSection = document.getElementById('leftSection');
-        const videoCanvas = document.getElementById('videoCanvas');
-        const processingStatus = document.getElementById('processingStatus');
-        const detectionResults = document.getElementById('detectionResults');
-        const clearResultsBtn = document.getElementById('clearResultsBtn');
-        const convertingContainer = document.getElementById('convertingContainer');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const videoFileInput = document.getElementById('videoFileInput');
+    const videoPreview = document.getElementById('videoPreview');
+    const changeVideoBtn = document.getElementById('changeVideoBtn');
+    const leftSection = document.getElementById('leftSection');
+    const videoCanvas = document.getElementById('videoCanvas');
+    const processingStatus = document.getElementById('processingStatus');
+    const detectionResults = document.getElementById('detectionResults');
+    const clearResultsBtn = document.getElementById('clearResultsBtn');
+    const convertingContainer = document.getElementById('convertingContainer');
 
-        let currentFile = null;
-        let processingInterval = null;
-        let isProcessing = false;
-        let frameInFlight = false;
+    let currentFile = null;
+    let processingInterval = null;
+    let isProcessing = false;
+    let frameInFlight = false;
 
-        // How often to sample a frame from the playing video, in ms.
-        // Lower = more responsive detections, higher = less server load.
-        const FRAME_INTERVAL_MS = 1000;
+    const FRAME_INTERVAL_MS = 1000;
+    const NATIVELY_PLAYABLE = ['video/mp4', 'video/webm', 'video/ogg'];
 
-        // Formats browsers can typically play natively without help
-        const NATIVELY_PLAYABLE = ['video/mp4', 'video/webm', 'video/ogg'];
+    uploadBtn.addEventListener('click', () => videoFileInput.click());
+    changeVideoBtn.addEventListener('click', () => videoFileInput.click());
 
-        uploadBtn.addEventListener('click', () => videoFileInput.click());
-        changeVideoBtn.addEventListener('click', () => videoFileInput.click());
+    videoFileInput.addEventListener('change', async function(event) {
+        const file = event.target.files[0];
+        if (!file || !file.type.startsWith('video/')) {
+            alert('Please select a valid video file.');
+            return;
+        }
 
-        videoFileInput.addEventListener('change', async function(event) {
-            const file = event.target.files[0];
-            if (!file || !file.type.startsWith('video/')) {
-                alert('Please select a valid video file.');
-                return;
-            }
+        currentFile = file;
+        stopFrameProcessing();
+        clearAllResults();
+        uploadBtn.style.display = 'none';
+        changeVideoBtn.style.display = 'block';
 
-            currentFile = file;
-            console.log('Selected file:', file.name, '| type:', file.type, '| size:', file.size);
+        const canPlayNatively = NATIVELY_PLAYABLE.includes(file.type) &&
+            videoPreview.canPlayType(file.type) !== '';
 
-            // Reset any previous run
-            stopFrameProcessing();
-            clearAllResults();
-            uploadBtn.style.display = 'none';
-            changeVideoBtn.style.display = 'block';
+        if (canPlayNatively) {
+            playFile(file);
+        } else {
+            await convertAndPlay(file);
+        }
+    });
 
-            const canPlayNatively = NATIVELY_PLAYABLE.includes(file.type) &&
-                videoPreview.canPlayType(file.type) !== '';
+    function playFile(fileOrUrl) {
+        convertingContainer.style.display = 'none';
+        
+        if (typeof fileOrUrl === 'string') {
+            videoPreview.src = fileOrUrl;
+        } else {
+            videoPreview.src = URL.createObjectURL(fileOrUrl);
+        }
 
-            if (canPlayNatively) {
-                playFile(file);
-            } else {
-                // Format the browser can't decode (wmv, mov/hevc, avi, etc.)
-                // Ask the server for a quick transcode to a playable MP4 first.
-                await convertAndPlay(file);
-            }
+        videoPreview.load();
+        videoPreview.style.display = 'block';
+        videoPreview.play().catch((err) => {
+            console.warn('Autoplay was blocked, press play manually:', err);
         });
+    }
 
-        function playFile(file) {
-            convertingContainer.style.display = 'none';
-            const videoURL = URL.createObjectURL(file);
-            videoPreview.src = videoURL;
-            videoPreview.load();
-            videoPreview.style.display = 'block';
-            videoPreview.play().catch((err) => {
-                console.warn('Autoplay was blocked, press play manually:', err);
+    async function convertAndPlay(file) {
+        videoPreview.style.display = 'none';
+        convertingContainer.style.display = 'flex';
+
+        try {
+            const formData = new FormData();
+            formData.append('video', file);
+
+            const response = await fetch(`${window.location.origin}/api/convert-video`, {
+                method: 'POST',
+                body: formData
             });
-        }
 
-        async function convertAndPlay(file) {
-            videoPreview.style.display = 'none';
-            convertingContainer.style.display = 'flex';
+            const result = await response.json();
 
-            try {
-                const formData = new FormData();
-                formData.append('video', file);
-
-                const response = await fetch(`${window.location.origin}/api/convert-video`, {
-                    method: 'POST',
-                    body: formData
-                });
-
-                const result = await response.json();
-
-                if (!result.success) {
-                    throw new Error(result.error || 'Conversion failed');
-                }
-
-                const convertedBlob = base64ToBlob(result.converted_video, 'video/mp4');
-                convertingContainer.style.display = 'none';
-                playFile(convertedBlob);
-            } catch (error) {
-                console.error('Error converting video:', error);
-                convertingContainer.style.display = 'none';
-                detectionResults.innerHTML = `<div class="error-message">Could not prepare this video for playback: ${error.message}</div>`;
+            if (!result.success) {
+                throw new Error(result.error || 'Conversion failed');
             }
-        }
 
-        function base64ToBlob(base64, mimeType) {
-            const byteCharacters = atob(base64);
-            const byteNumbers = new Array(byteCharacters.length);
-            for (let i = 0; i < byteCharacters.length; i++) {
-                byteNumbers[i] = byteCharacters.charCodeAt(i);
+            // Stream converted file via endpoint rather than loading base64 blob into memory
+            convertingContainer.style.display = 'none';
+            playFile(result.stream_url);
+
+        } catch (error) {
+            console.error('Error converting video:', error);
+            convertingContainer.style.display = 'none';
+            detectionResults.innerHTML = `<div class="error-message">Could not prepare this video for playback: ${error.message}</div>`;
+        }
+    }
+
+    videoPreview.addEventListener('error', function() {
+        const err = videoPreview.error;
+        if (!err) return;
+        const messages = {
+            1: 'Video loading was aborted.',
+            2: 'A network error prevented the video from loading.',
+            3: 'The video could not be decoded (corrupt file or unsupported codec).',
+            4: 'This video format/codec is not supported by your browser.'
+        };
+        const message = messages[err.code] || 'Unknown video error.';
+        detectionResults.innerHTML = `<div class="error-message">${message}</div>`;
+    });
+
+    videoPreview.addEventListener('play', startFrameProcessing);
+    videoPreview.addEventListener('pause', stopFrameProcessing);
+    videoPreview.addEventListener('ended', stopFrameProcessing);
+
+    function startFrameProcessing() {
+        if (isProcessing || !currentFile) return;
+        isProcessing = true;
+        processingStatus.style.display = 'block';
+        processFrame();
+        processingInterval = setInterval(processFrame, FRAME_INTERVAL_MS);
+    }
+
+    function stopFrameProcessing() {
+        isProcessing = false;
+        processingStatus.style.display = 'none';
+        if (processingInterval) {
+            clearInterval(processingInterval);
+            processingInterval = null;
+        }
+    }
+
+    function captureFrame() {
+        if (!videoPreview.videoWidth || !videoPreview.videoHeight) return null;
+        const ctx = videoCanvas.getContext('2d');
+        videoCanvas.width = videoPreview.videoWidth;
+        videoCanvas.height = videoPreview.videoHeight;
+        ctx.drawImage(videoPreview, 0, 0, videoCanvas.width, videoCanvas.height);
+        // Slightly lower quality (0.70) speeds up frame uploads without losing polyp detection clarity
+        return new Promise((resolve) => videoCanvas.toBlob(resolve, 'image/jpeg', 0.70));
+    }
+
+    async function processFrame() {
+        if (frameInFlight) return;
+        frameInFlight = true;
+        
+        const captureTimestamp = videoPreview.currentTime;
+
+        try {
+            const frameBlob = await captureFrame();
+            if (!frameBlob) return;
+
+            const formData = new FormData();
+            formData.append('image', frameBlob, 'frame.jpg');
+
+            const response = await fetch(`${window.location.origin}/api/process-image`, {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!response.ok) {
+                throw new Error(`Server responded with ${response.status}`);
             }
-            const byteArray = new Uint8Array(byteNumbers);
-            return new Blob([byteArray], { type: mimeType });
-        }
 
-        // Surface video decode/format errors instead of failing silently
-        videoPreview.addEventListener('error', function() {
-            const err = videoPreview.error;
-            if (!err) return;
-            const messages = {
-                1: 'Video loading was aborted.',
-                2: 'A network error prevented the video from loading.',
-                3: 'The video could not be decoded (corrupt file or unsupported codec).',
-                4: 'This video format/codec is not supported by your browser (e.g. HEVC .mov from a phone). Try converting it to H.264 MP4.'
-            };
-            const message = messages[err.code] || 'Unknown video error.';
-            console.error('Video error:', err.code, message);
-            detectionResults.innerHTML = `<div class="error-message">${message}</div>`;
+            const result = await response.json();
+
+            if (result.success && result.detection_count > 0) {
+                addDetectionResult(result, captureTimestamp);
+            } else if (!result.success) {
+                console.error('Frame processing error:', result.error);
+            }
+        } catch (error) {
+            console.error('Error processing frame:', error);
+        } finally {
+            frameInFlight = false;
+        }
+    }
+
+    function addDetectionResult(result, timestamp) {
+        const resultDiv = document.createElement('div');
+        resultDiv.style.cssText = `
+            background: #f8f9fa;
+            border: 2px solid #ff4444;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        `;
+
+        resultDiv.addEventListener('mouseenter', () => {
+            resultDiv.style.transform = 'translateY(-2px)';
+            resultDiv.style.boxShadow = '0 4px 12px rgba(255,68,68,0.2)';
+        });
+        resultDiv.addEventListener('mouseleave', () => {
+            resultDiv.style.transform = 'translateY(0)';
+            resultDiv.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
         });
 
-        // Start/stop frame sampling in lockstep with actual playback
-        videoPreview.addEventListener('play', startFrameProcessing);
-        videoPreview.addEventListener('pause', stopFrameProcessing);
-        videoPreview.addEventListener('ended', stopFrameProcessing);
+        resultDiv.addEventListener('click', () => {
+            videoPreview.pause();
+            videoPreview.currentTime = timestamp;
+            videoPreview.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
 
-        function startFrameProcessing() {
-            if (isProcessing || !currentFile) return;
-            isProcessing = true;
-            processingStatus.style.display = 'block';
-            processFrame(); // capture one immediately, then on an interval
-            processingInterval = setInterval(processFrame, FRAME_INTERVAL_MS);
-        }
+        const timeInVideo = formatTime(timestamp);
+        const resultImage = document.createElement('img');
+        resultImage.src = 'data:image/jpeg;base64,' + result.result_image;
+        resultImage.style.cssText = 'width:100%; border-radius:8px; margin-bottom:10px; pointer-events:none;';
 
-        function stopFrameProcessing() {
-            isProcessing = false;
-            processingStatus.style.display = 'none';
-            if (processingInterval) {
-                clearInterval(processingInterval);
-                processingInterval = null;
-            }
-        }
-
-        function captureFrame() {
-            if (!videoPreview.videoWidth || !videoPreview.videoHeight) return null;
-            const ctx = videoCanvas.getContext('2d');
-            videoCanvas.width = videoPreview.videoWidth;
-            videoCanvas.height = videoPreview.videoHeight;
-            ctx.drawImage(videoPreview, 0, 0, videoCanvas.width, videoCanvas.height);
-            return new Promise((resolve) => videoCanvas.toBlob(resolve, 'image/jpeg', 0.85));
-        }
-
-        async function processFrame() {
-            if (frameInFlight) return; // don't pile up requests if the server is slower than the interval
-            frameInFlight = true;
-            try {
-                const frameBlob = await captureFrame();
-                if (!frameBlob) return;
-
-                const formData = new FormData();
-                formData.append('image', frameBlob, 'frame.jpg');
-
-                const response = await fetch(`${window.location.origin}/api/process-image`, {
-                    method: 'POST',
-                    body: formData
-                });
-
-                if (!response.ok) {
-                    throw new Error(`Server responded with ${response.status}`);
-                }
-
-                const result = await response.json();
-
-                if (result.success && result.detection_count > 0) {
-                    addDetectionResult(result);
-                } else if (!result.success) {
-                    console.error('Frame processing error:', result.error);
-                }
-            } catch (error) {
-                console.error('Error processing frame:', error);
-            } finally {
-                frameInFlight = false;
-            }
-        }
-
-        function addDetectionResult(result) {
-            const resultDiv = document.createElement('div');
-            resultDiv.style.cssText = `
-                background: #f8f9fa;
-                border: 2px solid #ff4444;
-                border-radius: 12px;
-                padding: 15px;
-                margin-bottom: 15px;
-                box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-            `;
-
-            const timeInVideo = formatTime(videoPreview.currentTime);
-            const resultImage = document.createElement('img');
-            resultImage.src = 'data:image/jpeg;base64,' + result.result_image;
-            resultImage.style.cssText = 'width:100%; border-radius:8px; margin-bottom:10px;';
-
-            resultDiv.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                    <div style="color:#ff4444; font-weight:700; font-size:1.1rem;">
-                        ⚠️ ${result.detection_count} Polyp(s) Detected!
-                    </div>
-                    <div style="color:#666; font-size:0.9rem;">@ ${timeInVideo}</div>
+        resultDiv.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div style="color:#ff4444; font-weight:700; font-size:1.1rem;">
+                    ⚠️ ${result.detection_count} Polyp(s) Detected!
                 </div>
-            `;
-            resultDiv.appendChild(resultImage);
+                <div style="color:#666; font-size:0.9rem;">@ ${timeInVideo} (Click to pause & view)</div>
+            </div>
+        `;
+        resultDiv.appendChild(resultImage);
 
-            // Clear the initial placeholder the first time a real result comes in
-            if (detectionResults.querySelector('.placeholder-message')) {
-                detectionResults.innerHTML = '';
-            }
-
-            detectionResults.insertBefore(resultDiv, detectionResults.firstChild);
-
-            const results = detectionResults.children;
-            if (results.length > 10) {
-                detectionResults.removeChild(results[results.length - 1]);
-            }
+        if (detectionResults.querySelector('.placeholder-message')) {
+            detectionResults.innerHTML = '';
         }
 
-        function formatTime(seconds) {
-            const m = Math.floor(seconds / 60);
-            const s = Math.floor(seconds % 60);
-            return `${m}:${s.toString().padStart(2, '0')}`;
-        }
+        detectionResults.insertBefore(resultDiv, detectionResults.firstChild);
 
-        function clearAllResults() {
-            detectionResults.innerHTML = `
-                <div class="placeholder-message" style="text-align:center; color:#666; margin-top:50px;">
-                    <div style="font-size:2rem; margin-bottom:10px;">🤖</div>
-                    <div>Upload a video to see real-time polyp detection results while it plays</div>
-                </div>
-            `;
-        }
+    }
 
-        clearResultsBtn.addEventListener('click', clearAllResults);
-    </script>
+    function formatTime(seconds) {
+        const m = Math.floor(seconds / 60);
+        const s = Math.floor(seconds % 60);
+        return `${m}:${s.toString().padStart(2, '0')}`;
+    }
+
+    function clearAllResults() {
+        detectionResults.innerHTML = `
+            <div class="placeholder-message" style="text-align:center; color:#666; margin-top:50px;">
+                <div style="font-size:2rem; margin-bottom:10px;">🤖</div>
+                <div>Upload a video to see real-time polyp detection results while it plays</div>
+            </div>
+        `;
+    }
+
+    clearResultsBtn.addEventListener('click', clearAllResults);
+</script>
 </body>
 </html>

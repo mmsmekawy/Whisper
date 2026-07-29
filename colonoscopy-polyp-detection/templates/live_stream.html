@@ -176,6 +176,30 @@
             </div>
         </div>
     </div>
+    <!-- Recording confirmation modal -->
+    <div id="recordModalOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(8,15,58,0.75); z-index:1000; align-items:center; justify-content:center;">
+        <div style="background:#fff; border-radius:16px; padding:32px; max-width:420px; width:90%; box-shadow:0 8px 32px rgba(0,0,0,0.3); text-align:center;">
+            <div style="font-size:2.2rem; margin-bottom:10px;">🎥</div>
+            <h3 style="color:#080f3a; margin:0 0 8px 0; font-size:1.3rem;">Record this live session?</h3>
+            <p style="color:#555; font-size:0.95rem; margin-bottom:20px;">You can save a video recording of this live stream to your device before it starts.</p>
+
+            <div id="recordChoiceButtons" style="display:flex; gap:12px; justify-content:center; margin-bottom:6px;">
+                <button id="recordYesBtn" style="background:#00aa00; color:#fff; border:none; border-radius:20px; padding:10px 22px; font-weight:600; cursor:pointer;">Yes, record it</button>
+                <button id="recordNoBtn" style="background:#666; color:#fff; border:none; border-radius:20px; padding:10px 22px; font-weight:600; cursor:pointer;">No, don't record</button>
+            </div>
+
+            <div id="recordFileNameSection" style="display:none; text-align:left; margin-top:14px;">
+                <label for="recordFileNameInput" style="font-weight:600; color:#333; font-size:0.9rem;">File name:</label>
+                <input type="text" id="recordFileNameInput" value="live_stream_recording" style="width:100%; padding:8px 10px; margin:6px 0 8px 0; border:1px solid #ddd; border-radius:8px; font-size:0.95rem; box-sizing:border-box;">
+                <div id="saveLocationHint" style="font-size:0.82rem; color:#888; margin-bottom:16px;"></div>
+                <div style="display:flex; gap:10px;">
+                    <button id="recordConfirmBtn" style="flex:1; background:#3ec6e0; color:#fff; border:none; border-radius:20px; padding:10px 16px; font-weight:600; cursor:pointer;">Choose location & Start</button>
+                    <button id="recordBackBtn" style="background:#eee; color:#333; border:none; border-radius:20px; padding:10px 16px; font-weight:600; cursor:pointer;">Back</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <footer class="site-footer" style="background:linear-gradient(90deg, #25306b 0%, #3ec6e0 100%); color:#fff; text-align:center; font-size:1rem; padding:22px 0 16px 0; min-height:74px; border-radius:18px 18px 0 0; margin-top:36px;">
         <div class="footer-content footer-centered">
             <div class="footer-branding">
@@ -200,6 +224,159 @@
         let mirrorToggle = document.getElementById('mirrorToggle');
         let cameraSelect = document.getElementById('cameraSelect');
         let availableCameras = [];
+
+        // --- Recording state & elements ---
+        const recordModalOverlay = document.getElementById('recordModalOverlay');
+        const recordYesBtn = document.getElementById('recordYesBtn');
+        const recordNoBtn = document.getElementById('recordNoBtn');
+        const recordBackBtn = document.getElementById('recordBackBtn');
+        const recordChoiceButtons = document.getElementById('recordChoiceButtons');
+        const recordFileNameSection = document.getElementById('recordFileNameSection');
+        const recordFileNameInput = document.getElementById('recordFileNameInput');
+        const recordConfirmBtn = document.getElementById('recordConfirmBtn');
+        const saveLocationHint = document.getElementById('saveLocationHint');
+
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let isRecording = false;
+        let recordingFileName = 'live_stream_recording';
+        let fileSaveHandle = null; // FileSystemFileHandle when the browser supports choosing a save location
+        const supportsSavePicker = 'showSaveFilePicker' in window;
+
+        saveLocationHint.textContent = supportsSavePicker
+            ? 'A dialog will open now so you can choose the folder to save the recording in.'
+            : 'Your browser doesn\'t support choosing a folder directly, so the recording will be downloaded to your default Downloads folder.';
+
+        // Ask the user (via the modal) whether they want to record, and if so, get a filename.
+        // Resolves to { record: false } or { record: true, fileName: string }
+        function askRecordingPreference() {
+            return new Promise((resolve) => {
+                recordChoiceButtons.style.display = 'flex';
+                recordFileNameSection.style.display = 'none';
+                recordFileNameInput.value = 'live_stream_recording';
+                recordModalOverlay.style.display = 'flex';
+
+                recordNoBtn.onclick = () => {
+                    recordModalOverlay.style.display = 'none';
+                    resolve({ record: false });
+                };
+
+                recordYesBtn.onclick = () => {
+                    recordChoiceButtons.style.display = 'none';
+                    recordFileNameSection.style.display = 'block';
+                };
+
+                recordBackBtn.onclick = () => {
+                    recordFileNameSection.style.display = 'none';
+                    recordChoiceButtons.style.display = 'flex';
+                };
+
+                recordConfirmBtn.onclick = () => {
+                    const fileName = recordFileNameInput.value.trim() || 'live_stream_recording';
+                    recordModalOverlay.style.display = 'none';
+                    resolve({ record: true, fileName });
+                };
+            });
+        }
+
+        // If the browser supports it, let the user pick the exact file/folder to save into.
+        async function prepareRecordingDestination(fileName) {
+            fileSaveHandle = null;
+            if (!supportsSavePicker) return;
+
+            const suggestedName = fileName.toLowerCase().endsWith('.webm') ? fileName : fileName + '.webm';
+            try {
+                fileSaveHandle = await window.showSaveFilePicker({
+                    suggestedName,
+                    types: [{
+                        description: 'WebM Video',
+                        accept: { 'video/webm': ['.webm'] }
+                    }]
+                });
+            } catch (err) {
+                // User cancelled the picker (or it's unsupported) - fall back to auto-download later.
+                console.warn('Save location not chosen, will fall back to automatic download:', err);
+                fileSaveHandle = null;
+            }
+        }
+
+        // Start recording the live video stream currently shown in liveVideo.
+        async function startRecording(fileName) {
+            const stream = liveVideo.srcObject;
+            if (!stream) {
+                console.error('No video stream available to record');
+                alert('Could not start recording: no camera stream is active.');
+                return;
+            }
+
+            recordedChunks = [];
+            recordingFileName = fileName;
+
+            // Ask where to save BEFORE recording starts, so the user picks the location up front.
+            await prepareRecordingDestination(fileName);
+
+            let mimeType = 'video/webm;codecs=vp9,opus';
+            if (!MediaRecorder.isTypeSupported(mimeType)) {
+                mimeType = 'video/webm';
+            }
+
+            try {
+                mediaRecorder = new MediaRecorder(stream, { mimeType });
+            } catch (err) {
+                console.error('MediaRecorder could not be created:', err);
+                return;
+            }
+
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) {
+                    recordedChunks.push(e.data);
+                }
+            };
+
+            mediaRecorder.onstop = () => {
+                saveRecording();
+            };
+
+            mediaRecorder.start(1000); // gather data every second
+            isRecording = true;
+            console.log('Recording started, will save as:', recordingFileName);
+        }
+
+        // Write the recorded blob to the chosen file, or fall back to a normal browser download.
+        async function saveRecording() {
+            if (recordedChunks.length === 0) return;
+            const blob = new Blob(recordedChunks, { type: 'video/webm' });
+            recordedChunks = [];
+
+            if (fileSaveHandle) {
+                try {
+                    const writable = await fileSaveHandle.createWritable();
+                    await writable.write(blob);
+                    await writable.close();
+                    console.log('Recording saved to the chosen location.');
+                    return;
+                } catch (err) {
+                    console.error('Failed to write to chosen file, falling back to download:', err);
+                }
+            }
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = recordingFileName.toLowerCase().endsWith('.webm') ? recordingFileName : recordingFileName + '.webm';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+            console.log('Recording downloaded to the default Downloads folder.');
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+            }
+            isRecording = false;
+        }
         
         // Function to get available video devices
         async function getAvailableCameras() {
@@ -511,8 +688,27 @@
         }
         
         // Event listeners for processing controls
-        startProcessingBtn.addEventListener('click', startProcessing);
-        stopProcessingBtn.addEventListener('click', stopProcessing);
+        startProcessingBtn.addEventListener('click', async () => {
+            const choice = await askRecordingPreference();
+            if (choice.record) {
+                await startRecording(choice.fileName);
+            }
+            startProcessing();
+        });
+        stopProcessingBtn.addEventListener('click', () => {
+            stopProcessing();
+            if (isRecording) {
+                stopRecording();
+            }
+        });
+
+        // Safety net: if the user closes/leaves the tab while recording, stop the recorder
+        // so the browser flushes whatever data it can (best effort - may not always save).
+        window.addEventListener('beforeunload', () => {
+            if (isRecording && mediaRecorder) {
+                mediaRecorder.stop();
+            }
+        });
         document.getElementById('clearResultsBtn').addEventListener('click', clearAllResults);
         mirrorToggle.addEventListener('change', updateVideoMirroring);
         cameraSelect.addEventListener('change', (e) => switchCamera(e.target.value));

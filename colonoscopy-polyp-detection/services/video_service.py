@@ -5,6 +5,8 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "model"))
 
 from polyp_det import process_video_to_memory
+import polyp_det
+print("Using polyp_det from:", polyp_det.__file__)
 
 from services.model_service import model_service
 from services.process_manager import process_manager

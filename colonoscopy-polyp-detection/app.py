@@ -46,14 +46,20 @@ def process_image():
         if image is None:
             return jsonify({'error': 'Invalid image file'}), 400
 
-        result_image, boxes, mask = process_image2(image, session_id)
+        original_image, colored_image, boxes, mask = process_image2(image, session_id)
 
-        if result_image is None:
+        if colored_image is None:
             return jsonify({'error': 'Failed to process image'}), 500
 
-        result_image_rgb = cv2.cvtColor(result_image, cv2.COLOR_BGR2RGB)
-        _, buffer = cv2.imencode('.jpg', result_image_rgb, [cv2.IMWRITE_JPEG_QUALITY, 80])
-        result_base64 = base64.b64encode(buffer).decode('utf-8')
+        # Encode ORIGINAL image (bottom layer for the slider)
+        original_rgb = cv2.cvtColor(original_image, cv2.COLOR_BGR2RGB)
+        _, orig_buffer = cv2.imencode('.jpg', original_rgb, [cv2.IMWRITE_JPEG_QUALITY, 90])
+        original_base64 = base64.b64encode(orig_buffer).decode('utf-8')
+
+        # Encode COLORED image (top layer, revealed/hidden by the slider)
+        colored_rgb = cv2.cvtColor(colored_image, cv2.COLOR_BGR2RGB)
+        _, colored_buffer = cv2.imencode('.jpg', colored_rgb, [cv2.IMWRITE_JPEG_QUALITY, 90])
+        colored_base64 = base64.b64encode(colored_buffer).decode('utf-8')
 
         mask_base64 = None
         if mask is not None:
@@ -62,7 +68,8 @@ def process_image():
 
         return jsonify({
             'success': True,
-            'result_image': result_base64,
+            'original_image': original_base64,
+            'colored_image': colored_base64,
             'mask_image': mask_base64,
             'detections': boxes,
             'detection_count': len(boxes),
@@ -93,11 +100,11 @@ def convert_video_endpoint():
 
         # Process conversion
         video_bytes = convert_to_playable_mp4(file)
-        
+
         # Save converted video to temporary file to avoid base64 JSON payload overflow
         temp_filename = f"converted_{int(time.time())}_{os.urandom(4).hex()}.mp4"
         temp_path = os.path.join(TEMP_VIDEO_DIR, temp_filename)
-        
+
         with open(temp_path, 'wb') as f:
             f.write(video_bytes)
 

@@ -57,10 +57,6 @@ class example(nn.Module):
         # define activation function
         self.activation = nn.Sigmoid()
 
-
-
-
-
     def decoder_fn(self,input, out):
         return nn.Sequential(
             nn.Upsample(scale_factor=2, mode = 'bilinear'),
@@ -142,9 +138,27 @@ def run_inference(model, image_tensor, device):
         prediction = (torch.sigmoid(output) >= 0.5).float()
     return prediction.squeeze(0)
 
-"""## Drawing on Frame/Image"""
+"""## Drawing on Frame/Image — Blue Polyp Color + Green Box + Slider Line
 
-def draw_predicted_boxes(frame, model, device, frame_idx=None, fps=None, log_file=None):
+Instead of just a box, the polyp region is filled blue and a green bounding
+box is drawn around it. A vertical "slider" line splits the frame in two:
+  - LEFT of the line  -> the original, uncolored frame (nothing revealed)
+  - RIGHT of the line -> the frame with the polyp colored blue + green box
+
+So dragging the line RIGHT covers more of the image with the colored
+(blue + boxed) version, and dragging it LEFT uncovers more of the original,
+revealing the polyp as blue underneath as the line sweeps back over it.
+"""
+
+def draw_predicted_boxes(frame, model, device, slider_pos=0.5,
+                         frame_idx=None, fps=None, log_file=None):
+    """
+    slider_pos: float in [0, 1]. Fraction of the frame width (from the left)
+                that shows the ORIGINAL (uncolored) image. The remainder
+                (to the right) shows the colored+boxed image.
+                0.0 -> entire frame colored
+                1.0 -> entire frame original (nothing colored/shown)
+    """
     frame_resized = cv2.resize(frame, (512, 512))
     frame_rgb = cv2.cvtColor(frame_resized, cv2.COLOR_BGR2RGB)
 
@@ -159,33 +173,71 @@ def draw_predicted_boxes(frame, model, device, frame_idx=None, fps=None, log_fil
     mask_np = pred_mask[0].cpu().numpy()
     mask_uint8 = (mask_np * 255).astype(np.uint8)
     mask_resized = cv2.resize(mask_uint8, (512, 512), interpolation=cv2.INTER_NEAREST)
+    mask_bool = mask_resized > 127
 
-    # Contours
+    # ---- Build the "colored" version: polyp filled blue (semi-transparent) ----
+    blue_bgr = (255, 0, 0)  # OpenCV uses BGR -> (255, 0, 0) is Blue
+    blue_layer = np.zeros_like(frame_resized)
+    blue_layer[:] = blue_bgr
+
+    alpha = 0.65  # opacity of the blue fill over the polyp
+    colored_frame = frame_resized.copy()
+    blended = cv2.addWeighted(frame_resized, 1 - alpha, blue_layer, alpha, 0)
+    colored_frame[mask_bool] = blended[mask_bool]
+
+    # ---- Green bounding boxes (drawn on the colored version) ----
     contours, _ = cv2.findContours(mask_resized, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     boxes = []
-
+    green_bgr = (0, 255, 0)  # OpenCV uses BGR -> (0, 255, 0) is Green
     for contour in contours:
         if cv2.contourArea(contour) > 10:
             x, y, w, h = cv2.boundingRect(contour)
-            cv2.rectangle(frame_resized, (x, y), (x + w, y + h), (0, 255, 0), 2)
+            cv2.rectangle(colored_frame, (x, y), (x + w, y + h), green_bgr, 2)
             boxes.append((x, y, x + w, y + h))
+
+    # ---- Combine original + colored into a single image, split by slider line ----
+    h, w = frame_resized.shape[:2]
+    slider_pos = float(np.clip(slider_pos, 0.0, 1.0))
+    split_x = int(w * slider_pos)
+
+    composite = frame_resized.copy()
+    composite[:, split_x:] = colored_frame[:, split_x:]
+
+    # Plain white slider line
+    cv2.line(composite, (split_x, 0), (split_x, h), (255, 255, 255), 3)
 
     # Timestamp
     if frame_idx is not None and fps is not None:
         seconds = frame_idx / fps
         timestamp = f"Frame: {frame_idx} | Time: {seconds:.2f}s"
-        cv2.putText(frame_resized, timestamp, (10, 500), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 0, 0), 2)
+        cv2.putText(composite, timestamp, (10, h - 15), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
         if boxes and log_file:
             log_file.write(f"{timestamp} | Boxes: {boxes}\n")
 
-    return frame_resized
+    return composite
+
+
+def compute_sweep_slider_pos(frame_idx, total_frames):
+    """
+    Makes the slider line sweep back and forth across the frame over the
+    course of the video (a ping-pong motion), like someone dragging it.
+    Returns a value in [0, 1].
+    """
+    if total_frames <= 1:
+        return 0.5
+    period = max(total_frames, 1)
+    t = (frame_idx % period) / period  # 0 -> 1 over one full sweep
+    # triangle wave: 0 -> 1 -> 0
+    triangle = 1 - abs(2 * t - 1)
+    return triangle
+
 
 """## Image Mode"""
 
-def process_image(image_path, output_path, model, device):
+def process_image(image_path, output_path, model, device, slider_pos=0.5):
     image = Image.open(image_path).convert("RGB")
     image_cv = cv2.cvtColor(np.array(image), cv2.COLOR_RGB2BGR)
-    result = draw_predicted_boxes(image_cv, model, device)
+    result = draw_predicted_boxes(image_cv, model, device, slider_pos=slider_pos)
 
     cv2.imwrite(output_path, result)
     print(f"✅ Processed image saved to {output_path}")
@@ -201,11 +253,10 @@ def process_video(input_path, output_path, model, device, log_path="detection_lo
     fps = cap.get(cv2.CAP_PROP_FPS)
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     width, height = 512, 512
-    output_size = (width * 2, height)
 
     fourcc = cv2.VideoWriter_fourcc(*'XVID')  # XVID for browser compatibility
     print('Using video codec: XVID')
-    out = cv2.VideoWriter(output_path, fourcc, fps, output_size)
+    out = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
 
     log_data = ""
     with open(log_path, "w") as log_file:
@@ -214,25 +265,24 @@ def process_video(input_path, output_path, model, device, log_path="detection_lo
             if not ret:
                 break
 
-            original = cv2.resize(frame, (width, height))
-            predicted = draw_predicted_boxes(frame, model, device, frame_idx, fps, log_file)
+            slider_pos = compute_sweep_slider_pos(frame_idx, total_frames)
+            composite = draw_predicted_boxes(frame, model, device, slider_pos, frame_idx, fps, log_file)
 
-            combined = np.hstack((original, predicted))
-            out.write(combined)
+            out.write(composite)
 
     cap.release()
     out.release()
-    
+
     # Read the log data
     try:
         with open(log_path, "r") as f:
             log_data = f.read()
     except:
         log_data = ""
-    
+
     print(f"✅ Processed video saved to {output_path}")
     print(f"📄 Detection log saved to {log_path}")
-    
+
     return True, log_data
 
 def convert_avi_to_mp4(avi_path, mp4_path):
@@ -253,21 +303,20 @@ def process_video_to_memory(input_path, model, device):
     fps = cap.get(cv2.CAP_PROP_FPS)
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     width, height = 512, 512
-    output_size = (width * 2, height)
 
     # Create temporary file for video writer (AVI)
     temp_output = tempfile.NamedTemporaryFile(delete=False, suffix='.avi')
     temp_output.close()
     fourcc = cv2.VideoWriter_fourcc(*'XVID')
-    out = cv2.VideoWriter(temp_output.name, fourcc, fps, output_size)
+    out = cv2.VideoWriter(temp_output.name, fourcc, fps, (width, height))
 
     log_data = ""
     temp_log = tempfile.NamedTemporaryFile(delete=False, suffix='.txt')
     temp_log.close()
-    
+
     temp_mp4 = tempfile.NamedTemporaryFile(delete=False, suffix='.mp4')
     temp_mp4.close()
-    
+
     try:
         with open(temp_log.name, "w") as log_file:
             for frame_idx in tqdm(range(total_frames), desc="Processing video"):
@@ -275,28 +324,27 @@ def process_video_to_memory(input_path, model, device):
                 if not ret:
                     break
 
-                original = cv2.resize(frame, (width, height))
-                predicted = draw_predicted_boxes(frame, model, device, frame_idx, fps, log_file)
+                slider_pos = compute_sweep_slider_pos(frame_idx, total_frames)
+                composite = draw_predicted_boxes(frame, model, device, slider_pos, frame_idx, fps, log_file)
 
-                combined = np.hstack((original, predicted))
-                out.write(combined)
+                out.write(composite)
 
         cap.release()
         out.release()
-        
+
         # Convert AVI to MP4 (H.264) for browser compatibility
         convert_avi_to_mp4(temp_output.name, temp_mp4.name)
-        
+
         # Read the processed MP4 video data
         with open(temp_mp4.name, "rb") as f:
             video_data = f.read()
-        
+
         # Read the log data
         with open(temp_log.name, "r") as f:
             log_data = f.read()
-            
+
         return video_data, log_data
-        
+
     finally:
         # Clean up temporary files
         try:
@@ -305,4 +353,3 @@ def process_video_to_memory(input_path, model, device):
                     os.unlink(temp_file)
         except:
             pass
-

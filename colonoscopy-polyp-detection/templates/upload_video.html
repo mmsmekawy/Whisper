@@ -1,21 +1,70 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lets Check Your Video</title>
-    <link rel="icon" type="image/jpeg" href="../assets/images/fav-icon.jpeg">
-    <link rel="stylesheet" href="../assets/css/style.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Quicksand:wght@400;700&display=swap" rel="stylesheet">
-    <style>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Lets Check Your Video</title>
+        <link rel="icon" type="image/jpeg"
+            href="../assets/images/fav-icon.jpeg">
+        <link rel="stylesheet" href="../assets/css/style.css">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Quicksand:wght@400;700&display=swap"
+            rel="stylesheet">
+        <style>
         body {
             background: #080f3a;
             margin: 0;
             font-family: 'Montserrat', Arial, sans-serif;
             color: #fff;
         }
+        /* ---- Comparison Slider ---- */
+.cs-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 8px;
+    user-select: none;
+    touch-action: none;
+    cursor: ew-resize;
+}
+
+.cs-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+.cs-colored-wrapper {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    clip-path: inset(0 50% 0 0);
+}
+
+.cs-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 4px;
+    background: #fff;
+    transform: translateX(-50%);
+    pointer-events: none;
+
+    box-shadow:
+        -2px 0 8px rgba(0,0,0,1),
+         2px 0 8px rgba(0,0,0,1),
+         0 0 18px rgba(0,0,0,1);
+}
         .upload-header-container {
             background: linear-gradient(90deg, #25306b 0%, #3ec6e0 100%);
             border-radius: 0 0 18px 18px;
@@ -206,54 +255,163 @@
             transform: none;
         }
     </style>
-</head>
-<body>
-    <div class="upload-header-container">
-        <div class="upload-header">Lets Check Your <span>Video</span></div>
-    </div>
-    <div class="video-main">
-        <div class="video-left">
-            <div class="video-label">Your Video</div>
-            <div class="processing-status" id="processingStatus"><span class="dot"></span>AI Processing Active</div>
-            <div class="video-upload-section" id="leftSection">
-                <input type="file" id="videoFileInput" class="file-input" accept="video/*" style="display:none;">
-                <video id="videoPreview" class="video-preview" controls playsinline muted style="display:none;"></video>
-                <div id="convertingContainer" style="display:none; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#080f3a;">
-                    <div class="loading-spinner" style="width:40px;height:40px;border:4px solid #f3f3f3;border-top:4px solid #3191c6;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:16px;"></div>
-                    <div>Preparing video for playback...</div>
-                </div>
-                <button class="upload-btn" id="uploadBtn">Upload Here</button>
-            </div>
+    </head>
+    <body>
+        <div class="upload-header-container">
+            <div class="upload-header">Lets Check Your <span>Video</span></div>
         </div>
-        <div class="video-right">
-            <div class="video-label">AI Detection Results</div>
-            <div style="padding:15px; border-bottom:1px solid #eee; background:#f8f9fa; display:flex; justify-content:flex-end;">
-                <button id="clearResultsBtn" style="background:#666; color:#fff; border:none; border-radius:8px; padding:6px 12px; font-size:0.9rem; font-weight:600; cursor:pointer; transition:all 0.2s;">Clear All</button>
-            </div>
-            <div id="detectionResults" style="padding:20px; height:calc(100% - 60px); overflow-y:auto;">
-                <div style="text-align:center; color:#666; margin-top:50px;">
-                    <div style="font-size:2rem; margin-bottom:10px;">🤖</div>
-                    <div>Upload a video to see real-time polyp detection results while it plays</div>
+        <div class="video-main">
+            <div class="video-left">
+                <div class="video-label">Your Video</div>
+                <div class="processing-status" id="processingStatus"><span
+                        class="dot"></span>AI Processing Active</div>
+                <div class="video-upload-section" id="leftSection">
+                    <input type="file" id="videoFileInput" class="file-input"
+                        accept="video/*" style="display:none;">
+                    <video id="videoPreview" class="video-preview" controls
+                        playsinline muted style="display:none;"></video>
+                    <div id="convertingContainer"
+                        style="display:none; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#080f3a;">
+                        <div class="loading-spinner"
+                            style="width:40px;height:40px;border:4px solid #f3f3f3;border-top:4px solid #3191c6;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:16px;"></div>
+                        <div>Preparing video for playback...</div>
+                    </div>
+                    <button class="upload-btn" id="uploadBtn">Upload
+                        Here</button>
                 </div>
             </div>
-        </div>
-    </div>
-    <div style="width:100%; display:flex; justify-content:center; margin-top:18px;">
-        <button class="upload-btn" id="changeVideoBtn" style="display:none; max-width:340px; width:100%;">Change Video</button>
-    </div>
-
-    <canvas id="videoCanvas" style="display:none;"></canvas>
-
-    <footer class="site-footer" style="background:linear-gradient(90deg, #25306b 0%, #3ec6e0 100%); color:#fff; text-align:center; font-size:1rem; padding:22px 0 16px 0; min-height:74px; border-radius:18px 18px 0 0; margin-top:36px;">
-        <div class="footer-content footer-centered">
-            <div class="footer-branding">
-                <img src="../assets/images/colonScopy.png" alt="Colonoscopy Logo" class="footer-logo-img" style="width:44px;height:44px;object-fit:contain;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(8,15,58,0.11);margin-right:12px;vertical-align:middle;">
-                <span class="footer-title" style="font-weight:800;font-size:1.22rem;letter-spacing:1px;">Early Detection AI</span>
+            <div class="video-right">
+                <div class="video-label">AI Detection Results</div>
+                <div
+                    style="padding:15px; border-bottom:1px solid #eee; background:#f8f9fa; display:flex; justify-content:flex-end;">
+                    <button id="clearResultsBtn"
+                        style="background:#666; color:#fff; border:none; border-radius:8px; padding:6px 12px; font-size:0.9rem; font-weight:600; cursor:pointer; transition:all 0.2s;">Clear
+                        All</button>
+                </div>
+                <div id="detectionResults"
+                    style="padding:20px; height:calc(100% - 60px); overflow-y:auto;">
+                    <div
+                        style="text-align:center; color:#666; margin-top:50px;">
+                        <div
+                            style="font-size:2rem; margin-bottom:10px;">🤖</div>
+                        <div>Upload a video to see real-time polyp detection
+                            results while it plays</div>
+                    </div>
+                </div>
             </div>
         </div>
-        <div class="footer-bottom" style="margin-top:8px;">&copy; 2025 Early Detection AI. All rights reserved.</div>
-    </footer>
-    <script>
+        <div
+            style="width:100%; display:flex; justify-content:center; margin-top:18px;">
+            <button class="upload-btn" id="changeVideoBtn"
+                style="display:none; max-width:340px; width:100%;">Change
+                Video</button>
+        </div>
+
+        <canvas id="videoCanvas" style="display:none;"></canvas>
+
+        <footer class="site-footer"
+            style="background:linear-gradient(90deg, #25306b 0%, #3ec6e0 100%); color:#fff; text-align:center; font-size:1rem; padding:22px 0 16px 0; min-height:74px; border-radius:18px 18px 0 0; margin-top:36px;">
+            <div class="footer-content footer-centered">
+                <div class="footer-branding">
+                    <img src="../assets/images/colonScopy.png"
+                        alt="Colonoscopy Logo" class="footer-logo-img"
+                        style="width:44px;height:44px;object-fit:contain;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(8,15,58,0.11);margin-right:12px;vertical-align:middle;">
+                    <span class="footer-title"
+                        style="font-weight:800;font-size:1.22rem;letter-spacing:1px;">Early
+                        Detection AI</span>
+                </div>
+            </div>
+            <div class="footer-bottom" style="margin-top:8px;">&copy; 2025 Early
+                Detection AI. All rights reserved.</div>
+        </footer>
+        <script>
+
+    class ComparisonSlider {
+        constructor(container, originalSrc, coloredSrc, startPercent = 90) {
+            this.container = container;
+            this.container.classList.add('cs-container');
+            this.container.innerHTML = '';
+
+            // Base layer: Original unprocessed image
+            this.originalImg = document.createElement('img');
+            this.originalImg.src = originalSrc;
+            this.originalImg.className = 'cs-image cs-original';
+            this.originalImg.draggable = false;
+
+            // Overlay layer: Colored/annotated diagnosis image
+            this.coloredWrapper = document.createElement('div');
+            this.coloredWrapper.className = 'cs-colored-wrapper';
+
+            this.coloredImg = document.createElement('img');
+            this.coloredImg.src = coloredSrc;
+            this.coloredImg.className = 'cs-image cs-colored';
+            this.coloredImg.draggable = false;
+
+            this.coloredWrapper.appendChild(this.coloredImg);
+
+            // Simple line divider
+            this.divider = document.createElement('div');
+            this.divider.className = 'cs-divider';
+
+            this.container.appendChild(this.originalImg);
+            this.container.appendChild(this.coloredWrapper);
+            this.container.appendChild(this.divider);
+
+            this._dragging = false;
+            this._percent = startPercent;
+
+            this._onPointerDown = this._onPointerDown.bind(this);
+            this._onPointerMove = this._onPointerMove.bind(this);
+            this._onPointerUp = this._onPointerUp.bind(this);
+
+            this.container.addEventListener('mousedown', this._onPointerDown);
+            this.container.addEventListener('touchstart', this._onPointerDown, { passive: false });
+
+            window.addEventListener('mousemove', this._onPointerMove);
+            window.addEventListener('touchmove', this._onPointerMove, { passive: false });
+            window.addEventListener('mouseup', this._onPointerUp);
+            window.addEventListener('touchend', this._onPointerUp);
+
+            this.originalImg.addEventListener('load', () => this._setPercent(this._percent));
+            if (this.originalImg.complete) this._setPercent(this._percent);
+        }
+
+        _onPointerDown(e) {
+            this._dragging = true;
+            this._movePointer(e);
+            e.preventDefault();
+        }
+
+        _onPointerMove(e) {
+            if (!this._dragging) return;
+            this._movePointer(e);
+            e.preventDefault();
+        }
+
+        _onPointerUp() {
+            this._dragging = false;
+        }
+
+        _movePointer(e) {
+            const rect = this.container.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            let percent = ((clientX - rect.left) / rect.width) * 100;
+            percent = Math.max(0, Math.min(100, percent));
+            this._setPercent(percent);
+        }
+
+        _setPercent(percent) {
+            this._percent = percent;
+            this.coloredWrapper.style.clipPath = `inset(0 ${100 - percent}% 0 0)`;
+            this.divider.style.left = `${percent}%`;
+        }
+
+        update(originalSrc, coloredSrc) {
+            this.originalImg.src = originalSrc;
+            this.coloredImg.src = coloredSrc;
+            this._setPercent(90);
+        }
+    }    
     const uploadBtn = document.getElementById('uploadBtn');
     const videoFileInput = document.getElementById('videoFileInput');
     const videoPreview = document.getElementById('videoPreview');
@@ -454,9 +612,17 @@
         });
 
         const timeInVideo = formatTime(timestamp);
-        const resultImage = document.createElement('img');
-        resultImage.src = 'data:image/jpeg;base64,' + result.result_image;
-        resultImage.style.cssText = 'width:100%; border-radius:8px; margin-bottom:10px; pointer-events:none;';
+        const sliderWrapper = document.createElement('div');
+        sliderWrapper.style.cssText = `
+        width:100%;
+        height:220px;
+        border-radius:8px;
+        overflow:hidden;
+        margin-bottom:10px;
+        `;
+
+        const originalSrc = 'data:image/jpeg;base64,' + result.original_image;
+        const coloredSrc  = 'data:image/jpeg;base64,' + result.colored_image;
 
         resultDiv.innerHTML = `
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -466,7 +632,14 @@
                 <div style="color:#666; font-size:0.9rem;">@ ${timeInVideo} (Click to pause & view)</div>
             </div>
         `;
-        resultDiv.appendChild(resultImage);
+        resultDiv.appendChild(sliderWrapper);
+
+        new ComparisonSlider(
+        sliderWrapper,
+        originalSrc,
+        coloredSrc,
+        90
+        );
 
         if (detectionResults.querySelector('.placeholder-message')) {
             detectionResults.innerHTML = '';
@@ -493,5 +666,5 @@
 
     clearResultsBtn.addEventListener('click', clearAllResults);
 </script>
-</body>
+    </body>
 </html>

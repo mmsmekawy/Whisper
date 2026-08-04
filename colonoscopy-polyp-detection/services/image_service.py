@@ -16,8 +16,13 @@ from services.process_manager import process_manager
 def process_image2(image_array, session_id=None):
     """
     Process image using the segmentation model.
+
+    Produces the polyp as a semi-transparent BLUE fill + GREEN bounding box.
+    Returns the ORIGINAL and COLORED images SEPARATELY (not merged with a
+    static line) so the frontend can render a draggable before/after slider.
+
     Returns:
-        result_image, boxes, mask
+        original_image, colored_image, boxes, mask
     """
 
     if not model_service.is_loaded():
@@ -60,7 +65,19 @@ def process_image2(image_array, session_id=None):
             (512, 512),
             interpolation=cv2.INTER_NEAREST
         )
+        mask_bool = mask_resized > 127
 
+        # ---- Build the colored version: polyp filled BLUE (semi-transparent) ----
+        blue_bgr = (0, 0, 255)  # OpenCV BGR -> Blue
+        blue_layer = np.zeros_like(image_resized)
+        blue_layer[:] = blue_bgr
+
+        alpha = 0.65  # opacity of the blue fill over the polyp
+        blended = cv2.addWeighted(image_resized, 1 - alpha, blue_layer, alpha, 0)
+        colored_image = image_resized.copy()
+        colored_image[mask_bool] = blended[mask_bool]
+
+        # ---- GREEN bounding boxes (drawn on the colored version only) ----
         contours, _ = cv2.findContours(
             mask_resized,
             cv2.RETR_EXTERNAL,
@@ -68,8 +85,7 @@ def process_image2(image_array, session_id=None):
         )
 
         boxes = []
-
-        result_image = image_resized.copy()
+        green_bgr = (0, 255, 0)  # OpenCV BGR -> Green
 
         for contour in contours:
             if cv2.contourArea(contour) <= 10:
@@ -78,10 +94,10 @@ def process_image2(image_array, session_id=None):
             x, y, w, h = cv2.boundingRect(contour)
 
             cv2.rectangle(
-                result_image,
+                colored_image,
                 (x, y),
                 (x + w, y + h),
-                (0, 255, 0),
+                green_bgr,
                 2
             )
 
@@ -93,8 +109,10 @@ def process_image2(image_array, session_id=None):
                 "area": int(w * h)
             })
 
-        return result_image, boxes, mask_uint8
+        original_image = image_resized.copy()
+
+        return original_image, colored_image, boxes, mask_uint8
 
     except Exception as e:
         print(f"Error processing image: {e}")
-        return None, [], None
+        return None, None, [], None

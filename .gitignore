@@ -141,3 +141,10 @@ Desktop.ini
 *.tar
 *.gz
 *.rar
+
+
+#=====================================================
+# Reports
+#=====================================================
+medical-cleaner/input/*
+medical-cleaner/output/*

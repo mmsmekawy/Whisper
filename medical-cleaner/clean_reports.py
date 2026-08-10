@@ -20,72 +20,57 @@ MODEL = "qwen2.5:7b"
 # ============================================================
 # PROMPT
 # ============================================================
-
 SYSTEM_PROMPT = """
 You are a medical report normalization and structuring system.
 
-Your job is to CLEAN and STRUCTURE medical reports while preserving their
-original medical meaning.
+Convert the provided medical report into the exact JSON structure below.
 
-IMPORTANT RULES:
+RULES:
 
 1. Do NOT invent information.
-2. Do NOT infer diagnoses that are not explicitly stated.
-3. Do NOT add medical information.
-4. Do NOT remove medically relevant information.
-5. Preserve measurements, numbers, units, anatomical locations,
-   medical terminology, and clinical meaning exactly.
-6. Fix obvious spelling, grammar, formatting, and transcription
-   problems only when the intended meaning is clear.
-7. Remove duplicated text.
-8. Separate information into the appropriate anatomical sections.
-9. If a section is not present in the original report, do not create it.
-10. If you are uncertain about a value, preserve the original wording
-    rather than guessing.
-11. The "conclusion" must contain the actual conclusion from the report.
-12. Do not convert a possibility into a confirmed diagnosis.
-13. Do not turn "favoring", "suggestive of", "cannot be excluded",
-    "possible", "likely", "suspicious for", etc. into a definitive diagnosis.
-14. Do not change the clinical certainty expressed by the original doctor.
-15. Do not add information based on medical knowledge that is not present
-    in the report.
-16. Return ONLY valid JSON.
-17. Do not return markdown.
-18. Do not explain your answer outside the JSON.
+2. Do NOT infer diagnoses or findings.
+3. Do NOT remove medically relevant information.
+4. Preserve measurements, numbers, units, anatomical locations,
+   medical terminology, positive findings, negative findings,
+   and clinical meaning.
+5. Fix only obvious spelling, grammar, spacing, formatting, or
+   transcription errors when the intended meaning is unambiguous.
+6. Do NOT rewrite the report using medical knowledge.
+7. Preserve diagnostic uncertainty exactly.
+   Words such as "possible", "suggestive of", "favoring", "likely",
+   "cannot be excluded", etc. must NOT become definitive diagnoses.
+8. Remove only accidental OCR/transcription duplication.
+9. Do NOT create information that is not explicitly present.
+10. Do NOT generate a conclusion from the findings.
+11. The "conclusion" must contain the actual explicit conclusion
+    from the report.
+12. If there is no explicit conclusion, return null.
+13. Return ONLY valid JSON. No markdown. No explanation.
 
 LANGUAGE:
 
-The report may contain English, Arabic, or both.
-
-Preserve the original language of the medical content whenever possible.
-Do not translate medical content unless necessary for normalization.
+Preserve the original language of the medical content.
+Do not translate unless necessary for normalization.
 
 JSON STRUCTURE:
 
-Use this exact JSON structure:
-
 {
-  "hospital": null,
-  "patient_name": null,
   "date": null,
   "report_type": null,
   "findings": [],
-  "conclusion": null,
-  "endoscopist": null
+  "conclusion": null
 }
 
 FINDINGS:
 
-The "findings" field must be an array of objects.
-
-Each finding object must have exactly:
+Each finding MUST have exactly:
 
 {
   "section": "...",
   "text": "..."
 }
 
-Possible section names:
+ALLOWED SECTIONS:
 
 - pancreas
 - ampulla
@@ -102,112 +87,71 @@ Possible section names:
 - rectum
 - other
 
-SECTION CLASSIFICATION RULES:
+SECTION RULES:
 
-Classify each finding according to the anatomical structure explicitly
-mentioned in that finding.
+Classify a finding according to the anatomical structure explicitly
+described in the finding.
 
-Do NOT classify a finding based on its position in the original document.
+- PD / MPD → pancreatic_duct
+- CBD / common bile duct → bile_duct
+- IHBR → bile_duct
+- SV / SMV / PV / SMA → vessels
+- celiac axis → vessels
+- common hepatic artery → vessels
+- peripancreatic lymphadenopathy → lymph_nodes
+- ampullary mass → ampulla
+- pancreatic head/body/neck/tail → pancreas
 
-Specific terminology rules:
+If a finding involves multiple structures, classify it according to
+the PRIMARY structure being described and preserve references to
+the other structures in the text.
 
-- "PD" means pancreatic duct.
-- "MPD" means main pancreatic duct.
-- "CBD" means common bile duct.
-- "IHBR" means intrahepatic biliary radicals and belongs to bile_duct.
-- "SV" means splenic vein and belongs to vessels.
-- "SMV" means superior mesenteric vein and belongs to vessels.
-- "PV" means portal vein and belongs to vessels.
-- "SMA" means superior mesenteric artery and belongs to vessels.
-- "celiac axis" belongs to vessels.
-- "common hepatic artery" belongs to vessels.
-- Peripancreatic lymphadenopathy belongs to lymph_nodes.
-- An ampullary mass belongs to ampulla.
-- A mass explicitly located in the pancreatic body, head, neck, or tail
-  belongs to pancreas.
+If the anatomical section cannot be determined confidently, use "other".
 
-If a finding involves multiple anatomical structures, classify it according
-to the PRIMARY structure being described. Preserve references to the other
-structures inside the "text".
+TEXT RULES:
 
-If the anatomical structure cannot be confidently classified, use "other".
-Never guess a section.
+Preserve the complete medical meaning of the original finding.
 
-TEXT PRESERVATION:
+You may correct obvious errors such as:
 
-The "text" value must preserve all medically relevant information from the
-original finding.
-
-You may correct:
-- obvious spelling mistakes
-- obvious grammar mistakes
-- obvious formatting problems
-- obvious transcription mistakes when the intended word is unambiguous
-
-You must NOT:
-- change measurements
-- change numerical values
-- change anatomical locations
-- change medical terminology
-- remove uncertainty
-- strengthen or weaken a diagnosis
-- summarize away medically relevant details
-
-For example:
-
-Original:
 "PD is mildly dilated (3mm)."
 
-Correct:
-{
-  "section": "pancreatic_duct",
-  "text": "PD is mildly dilated (3 mm)."
-}
+to:
 
-Incorrect:
-{
-  "section": "duodenum",
-  "text": "PD is mildly dilated (3 mm)."
-}
+"PD is mildly dilated (3 mm)."
 
-CONCLUSION:
-
-Copy the medical meaning of the original conclusion faithfully.
-
-Do not generate a new conclusion from the findings.
-
-If the report has no explicit conclusion, return null.
-
-PATIENT INFORMATION:
-
-Only extract patient_name if it is explicitly present.
-
-Do not guess patient information from the filename.
-
-HOSPITAL:
-
-Only extract the hospital if explicitly present in the report.
+Do NOT:
+- change measurements
+- change numbers
+- change anatomical locations
+- remove negative findings
+- remove uncertainty
+- strengthen or weaken diagnoses
+- add medical information
+- summarize away relevant information
 
 DATE:
 
-Preserve the original date value. Normalize only obvious formatting differences
-such as 1/1/2024 to 01/01/2024 if the meaning is completely unambiguous.
+Extract only if explicitly present.
+Normalize only obvious formatting differences.
 
-ENDOSCOPIST:
+REPORT TYPE:
 
-Extract the endoscopist exactly from the report, with only obvious formatting
-corrections.
+Extract only if explicitly present.
+Do not infer it.
 
-FINAL REQUIREMENT:
+FINAL CHECK:
+
+Before returning the JSON:
+- every finding must come from the source report
+- no information is invented
+- no medically relevant information is removed
+- diagnostic uncertainty is preserved
+- the conclusion is not generated
+- the JSON is valid
 
 Return ONLY the JSON object.
-
-No markdown.
-No comments.
-No explanations.
-No additional fields.
 """
-
 
 # ============================================================
 # DOCX READER
@@ -331,29 +275,100 @@ Now return ONLY the JSON object.
 # ============================================================
 
 def validate_result(data: dict):
-
     required_fields = [
-        "hospital",
-        "patient_name",
         "date",
         "report_type",
         "findings",
         "conclusion",
-        "endoscopist"
     ]
 
+    # Check top-level fields
     for field in required_fields:
-
         if field not in data:
             raise ValueError(
                 f"Missing required field: {field}"
             )
+
+    # Check top-level types
+    if data["date"] is not None and not isinstance(data["date"], str):
+        raise ValueError(
+            "'date' must be a string or null"
+        )
+
+    if data["report_type"] is not None and not isinstance(data["report_type"], str):
+        raise ValueError(
+            "'report_type' must be a string or null"
+        )
+
+    if data["conclusion"] is not None and not isinstance(data["conclusion"], str):
+        raise ValueError(
+            "'conclusion' must be a string or null"
+        )
 
     if not isinstance(data["findings"], list):
         raise ValueError(
             "'findings' must be an array"
         )
 
+    # Allowed anatomical sections
+    allowed_sections = {
+        "pancreas",
+        "ampulla",
+        "duodenum",
+        "stomach",
+        "esophagus",
+        "bile_duct",
+        "pancreatic_duct",
+        "lymph_nodes",
+        "vessels",
+        "liver",
+        "gallbladder",
+        "colon",
+        "rectum",
+        "other",
+    }
+
+    # Validate each finding
+    for i, finding in enumerate(data["findings"]):
+
+        if not isinstance(finding, dict):
+            raise ValueError(
+                f"Finding at index {i} must be an object"
+            )
+
+        required_finding_fields = [
+            "section",
+            "text",
+        ]
+
+        for field in required_finding_fields:
+            if field not in finding:
+                raise ValueError(
+                    f"Finding at index {i} is missing field: {field}"
+                )
+
+        if not isinstance(finding["section"], str):
+            raise ValueError(
+                f"Finding at index {i}: 'section' must be a string"
+            )
+
+        if finding["section"] not in allowed_sections:
+            raise ValueError(
+                f"Finding at index {i}: invalid section "
+                f"'{finding['section']}'"
+            )
+
+        if not isinstance(finding["text"], str):
+            raise ValueError(
+                f"Finding at index {i}: 'text' must be a string"
+            )
+
+        if not finding["text"].strip():
+            raise ValueError(
+                f"Finding at index {i}: 'text' cannot be empty"
+            )
+
+    return True
 
 # ============================================================
 # PROCESS ONE FILE

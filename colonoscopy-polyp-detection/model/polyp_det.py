@@ -81,7 +81,7 @@ class example(nn.Module):
         X0 = self.encoder0(X)
         X1 = self.encoder1(X0)
         X2 = self.encoder2(X1)
-        X3 = self.encoder3(X2)
+        X3 = self.encoder3(X2)  
         X4 = self.encoder4(X3)
 
         # move through decoders Block 4

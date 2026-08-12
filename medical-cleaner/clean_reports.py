@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from pathlib import Path
 
@@ -10,13 +11,19 @@ from docx import Document
 # CONFIG
 # ============================================================
 
+# ============================================================
+# CONFIG
+# ============================================================
+
 INPUT_FOLDER = Path("./input")
 OUTPUT_FOLDER = Path("./output")
 
-OLLAMA_URL = "http://localhost:11434/api/generate"
-MODEL = "qwen2.5:7b"
+OLLAMA_URL = os.getenv(
+    "OLLAMA_URL",
+    "http://localhost:11434/api/generate"
+)
 
-
+MODEL = "qwen2.5:7b"    
 # ============================================================
 # PROMPT
 # ============================================================
@@ -85,6 +92,7 @@ ALLOWED SECTIONS:
 - gallbladder
 - colon
 - rectum
+- pylorus
 - other
 
 SECTION RULES:
@@ -325,6 +333,8 @@ def validate_result(data: dict):
         "gallbladder",
         "colon",
         "rectum",
+        "pylorus",
+        "omentum",
         "other",
     }
 

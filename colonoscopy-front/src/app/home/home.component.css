@@ -1,0 +1,97 @@
+.upload-header-container,
+.site-footer {
+  border-radius: 0 !important;
+}
+
+.upload-header-container {
+  background: linear-gradient(
+    90deg,
+    #25306b 0%,
+    #3ec6e0 100%
+  );
+
+  padding: 22px 0 16px 0;
+  min-height: 74px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  text-align: center;
+
+  margin-bottom: 28px;
+
+  border-bottom: 4px solid #fff !important;
+}
+
+.upload-header {
+  margin: 0;
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: #25306b;
+  text-align: center;
+  padding: 0;
+  width: 100%;
+  font-family: 'Montserrat', Arial, sans-serif;
+}
+
+.site-footer {
+  background: linear-gradient(
+    90deg,
+    #25306b 0%,
+    #3ec6e0 100%
+  );
+
+  color: #fff;
+  text-align: center;
+
+  font-size: 1rem;
+  padding: 22px 0 16px;
+
+  min-height: 74px;
+
+  margin-top: 36px;
+
+  border-top: 4px solid #fff !important;
+}
+
+.footer-branding {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.footer-logo-img {
+  width: 44px;
+  height: 44px;
+
+  object-fit: contain;
+
+  border-radius: 50%;
+
+  background: #fff;
+
+  box-shadow:
+    0 2px 8px rgba(8, 15, 58, 0.11);
+
+  margin-right: 12px;
+}
+
+.footer-title {
+  font-weight: 800;
+  font-size: 1.22rem;
+  letter-spacing: 1px;
+}
+
+.footer-bottom {
+  margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+
+  .upload-header {
+    font-size: 1.3rem;
+  }
+
+}

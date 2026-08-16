@@ -1,0 +1,316 @@
+:host {
+  display: block;
+}
+
+.upload-header-container {
+  background: linear-gradient(90deg, #25306b, #3ec6e0);
+  border-radius: 0 0 18px 18px;
+  padding: 22px 0 16px;
+  min-height: 74px;
+  display: flex;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.upload-header {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #fff;
+  padding-left: 48px;
+}
+
+.upload-header span {
+  background: #fff;
+  color: #3ec6e0;
+  border-radius: 10px;
+  padding: 2px 10px;
+  margin-left: 8px;
+}
+
+.upload-main {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 60px;
+  background: linear-gradient(90deg, #25306b, #3ec6e0);
+  border-radius: 20px;
+  padding: 54px 0;
+}
+
+.upload-card {
+  background: #3ec6e0;
+  border-radius: 16px;
+  box-shadow: 0 2px 20px rgba(8,15,58,.16);
+
+  width: 680px;
+  height: 540px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 3px solid #fff;
+
+  position: relative;
+  overflow: hidden;
+}
+
+.upload-btn,
+.process-btn {
+  background: #fff;
+  color: #25306b;
+  border: 2px solid #25306b;
+  border-radius: 24px;
+  padding: 16px 44px;
+
+  font-size: 1.25rem;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background .2s,
+    color .2s,
+    transform .2s;
+}
+
+.upload-btn:hover,
+.process-btn:hover {
+  background: #25306b;
+  color: #fff;
+  transform: scale(1.07);
+}
+
+.preview-container {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.preview-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.preview-content {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  background: rgba(62,198,224,.9);
+
+  padding: 15px 25px;
+  border-radius: 20px;
+}
+
+.loading {
+  text-align: center;
+  color: #25306b;
+}
+
+.loading-spinner {
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid #25306b;
+
+  border-radius: 50%;
+
+  width: 40px;
+  height: 40px;
+
+  animation: spin 1s linear infinite;
+
+  margin: 0 auto 10px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.result-card {
+  position: relative;
+}
+
+.placeholder-text {
+  color: #25306b;
+  font-size: 1.2rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.placeholder-text i {
+  font-size: 2rem;
+  display: block;
+  margin-bottom: 15px;
+}
+
+.comparison-container {
+  position: absolute;
+
+  top: 0;
+  left: 0;
+
+  width: 100%;
+  height: 100%;
+
+  overflow: hidden;
+
+  cursor: ew-resize;
+
+  user-select: none;
+}
+
+.comparison-image {
+  position: absolute;
+
+  top: 0;
+  left: 0;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+
+  pointer-events: none;
+}
+
+.colored-wrapper {
+  position: absolute;
+
+  top: 0;
+  left: 0;
+
+  width: 100%;
+  height: 100%;
+}
+
+.divider {
+  position: absolute;
+
+  top: 0;
+  bottom: 0;
+
+  width: 2px;
+
+  background: white;
+
+  transform: translateX(-50%);
+
+  box-shadow:
+    0 0 6px rgba(0,0,0,.8);
+
+  pointer-events: none;
+}
+
+.detection-info {
+  width: 680px;
+  max-width: 100%;
+  margin: 18px auto 0;
+
+  color: #25306b;
+
+  font-weight: 600;
+
+  text-align: center;
+
+  background: rgba(62,198,224,.95);
+
+  border-radius: 0 0 16px 16px;
+
+  padding: 18px 20px;
+
+  box-sizing: border-box;
+}
+
+.detected {
+  color: #ff4444;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.clear {
+  color: #00aa00;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.error-message {
+  color: #ff4444;
+  background: #fff;
+  padding: 10px;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.back-btn {
+  background: #25306b;
+  color: #fff;
+
+  border: 2px solid #fff;
+  border-radius: 20px;
+
+  padding: 10px 20px;
+
+  cursor: pointer;
+
+  margin-top: 10px;
+}
+
+.site-footer {
+  background: linear-gradient(90deg,#25306b,#3ec6e0);
+  color: #fff;
+
+  text-align: center;
+
+  padding: 22px 0 16px;
+
+  min-height: 74px;
+
+  margin-top: 36px;
+}
+
+.footer-branding {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.footer-logo-img {
+  width: 44px;
+  height: 44px;
+
+  object-fit: contain;
+
+  border-radius: 50%;
+
+  background: #fff;
+
+  margin-right: 12px;
+}
+
+.footer-title {
+  font-weight: 800;
+  font-size: 1.22rem;
+}
+
+.footer-bottom {
+  margin-top: 8px;
+}
+
+@media (max-width: 1000px) {
+
+  .upload-main {
+    flex-direction: column;
+  }
+
+  .upload-card {
+    width: 90vw;
+    max-width: 680px;
+  }
+
+}

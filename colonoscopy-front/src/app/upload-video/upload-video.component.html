@@ -1,0 +1,219 @@
+<div class="upload-header-container">
+
+  <div class="upload-header">
+    Lets Check <span>Video</span>
+  </div>
+
+</div>
+
+
+<div class="video-main">
+
+  <!-- VIDEO -->
+  <div class="video-left">
+
+    <div class="video-label">
+      Your Video
+    </div>
+
+    <div
+      *ngIf="processing"
+      class="processing-status">
+
+      <span class="dot"></span>
+
+      AI Processing Active
+
+    </div>
+
+
+    <div class="video-upload-section">
+
+      <input
+        #videoInput
+        type="file"
+        accept="video/*"
+        hidden
+        (change)="selectVideo($event)"
+      >
+
+
+      <!-- Upload -->
+      <button
+        *ngIf="!videoUrl && !converting"
+        class="upload-btn"
+        (click)="videoInput.click()">
+
+        Upload Here
+
+      </button>
+
+
+      <!-- Converting -->
+      <div
+        *ngIf="converting"
+        class="converting">
+
+        <div class="loading-spinner"></div>
+
+        <div>
+          Preparing video for playback...
+        </div>
+
+      </div>
+
+
+      <!-- Video -->
+      <video
+        #videoPreview
+        *ngIf="videoUrl && !converting"
+        class="video-preview"
+        [src]="videoUrl"
+        controls
+        playsinline
+        muted
+        (play)="onVideoPlay()"
+        (pause)="onVideoPause()"
+        (ended)="onVideoEnded()">
+
+      </video>
+
+    </div>
+
+  </div>
+
+
+  <!-- RESULTS -->
+  <div class="video-right">
+
+    <div class="video-label">
+      AI Detection Results
+    </div>
+
+
+    <div class="results-header">
+
+      <button
+        class="clear-btn"
+        (click)="clearResults()">
+
+        Clear All
+
+      </button>
+
+    </div>
+
+
+    <div class="detection-results">
+
+      <!-- Placeholder -->
+      <div
+        *ngIf="detections.length === 0"
+        class="placeholder">
+
+        <div class="robot">
+          🤖
+        </div>
+
+        <div>
+          Upload a video to see
+          real-time polyp detection
+          results while it plays
+        </div>
+
+      </div>
+
+
+      <!-- Detection -->
+      <div
+        *ngFor="let detection of detections"
+        class="result-item"
+        (click)="jumpToDetection(detection)">
+
+        <div class="result-header">
+
+          <div class="warning">
+            ⚠️
+            {{ detection.count }}
+            Polyp(s) Detected!
+          </div>
+
+          <div class="timestamp">
+
+            @ {{ formatTime(detection.timestamp) }}
+
+            <small>
+              (Click to pause & view)
+            </small>
+
+          </div>
+
+        </div>
+
+
+        <div
+          class="comparison-container">
+
+          <img
+            [src]="detection.originalImage"
+            class="comparison-image">
+
+
+          <div
+            class="colored-wrapper">
+
+            <img
+              [src]="detection.coloredImage"
+              class="comparison-image">
+
+          </div>
+
+          <div class="divider"></div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<button
+  *ngIf="videoUrl"
+  class="change-video-btn"
+  (click)="changeVideo(videoInput)">
+
+  Change Video
+
+</button>
+
+
+<canvas
+  #videoCanvas
+  hidden>
+</canvas>
+
+
+<footer class="site-footer">
+
+  <div class="footer-branding">
+
+    <img
+      src="assets/images/colonScopy.png"
+      class="footer-logo-img">
+
+    <span class="footer-title">
+      Early Detection AI
+    </span>
+
+  </div>
+
+  <div class="footer-bottom">
+    &copy; 2025 Early Detection AI.
+    All rights reserved.
+  </div>
+
+</footer>

@@ -1,0 +1,105 @@
+<div class="upload-header-container">
+  <div class="upload-header">
+    Live <span>Stream</span>
+  </div>
+</div>
+
+<div class="live-main">
+
+  <div class="camera-card">
+
+    <div class="video-label">
+      Live Camera
+    </div>
+
+    <video
+      #videoElement
+      autoplay
+      muted
+      playsinline>
+    </video>
+
+    <canvas
+      #canvas
+      style="display:none">
+    </canvas>
+
+    <div class="camera-controls">
+
+      <button
+        class="start-btn"
+        (click)="startCamera()"
+        [disabled]="isStreaming">
+
+        Start Camera
+
+      </button>
+
+      <button
+        class="stop-btn"
+        (click)="stopCamera()"
+        [disabled]="!isStreaming">
+
+        Stop Camera
+
+      </button>
+
+      <button
+        class="clear-btn"
+        (click)="clearResults()">
+
+        Clear Results
+
+      </button>
+
+    </div>
+
+  </div>
+
+
+  <div class="results-card">
+
+    <div class="video-label">
+      AI Detection Results
+    </div>
+
+    <div class="detection-results">
+
+      <div
+        *ngIf="results.length === 0"
+        class="placeholder">
+
+        🤖
+
+        <p>
+          Start the camera to see
+          real-time polyp detection.
+        </p>
+
+      </div>
+
+
+      <div
+        *ngFor="let result of results"
+        class="result-item">
+
+        <div class="result-title">
+
+          ⚠️
+          {{ result.detection_count }}
+          Polyp(s) Detected!
+
+        </div>
+
+        <img
+          *ngIf="result.colored_image"
+          [src]="'data:image/jpeg;base64,' + result.colored_image"
+          alt="Detection">
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

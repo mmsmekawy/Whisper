@@ -1,0 +1,189 @@
+<div class="upload-header-container">
+  <div class="upload-header">
+    Lets Check <span>Your Image</span> Now
+  </div>
+</div>
+
+<div class="upload-main">
+
+  <!-- LEFT -->
+  <div class="upload-card">
+
+    <input
+      #imageInput
+      type="file"
+      accept="image/*"
+      hidden
+      (change)="selectFile($event)"
+    >
+
+    <!-- Upload -->
+    <button
+      *ngIf="!showPreview && !loading"
+      class="upload-btn"
+      (click)="imageInput.click()">
+
+      Upload Image
+    </button>
+
+    <!-- Preview -->
+    <div
+      *ngIf="showPreview"
+      class="preview-container">
+
+      <img
+        [src]="previewUrl"
+        class="preview-image"
+        alt="Preview">
+
+      <div class="preview-content">
+
+        <button
+          class="process-btn"
+          (click)="processImage()">
+
+          Process Image
+
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- Loading -->
+    <div
+      *ngIf="loading"
+      class="loading">
+
+      <div class="loading-spinner"></div>
+
+      <div>
+        Processing image with AI model...
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- RIGHT -->
+  <div
+    class="upload-card result-card">
+
+    <!-- Placeholder -->
+    <div
+      *ngIf="!showResult && !errorMessage"
+      class="placeholder-text">
+
+      <i class="fas fa-arrow-left"></i>
+
+      Upload an image to see results here
+
+    </div>
+
+
+    <!-- Result -->
+    <div
+      *ngIf="showResult && originalImage && coloredImage"
+      class="comparison-container"
+      (mousemove)="moveSlider($event)">
+
+      <img
+        [src]="originalImage"
+        class="comparison-image">
+
+      <div
+        class="colored-wrapper"
+        [style.clip-path]="getSliderClip()">
+
+        <img
+          [src]="coloredImage"
+          class="comparison-image">
+
+      </div>
+
+      <div
+        class="divider"
+        [style.left.%]="sliderPosition">
+      </div>
+
+    </div>
+
+
+    <!-- Error -->
+    <div
+      *ngIf="errorMessage"
+      class="error-message">
+
+      {{ errorMessage }}
+
+      <br>
+
+      <button
+        class="back-btn"
+        (click)="reset()">
+
+        Try Again
+
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- Detection information -->
+<div
+  *ngIf="showResult"
+  class="detection-info">
+
+  <ng-container *ngIf="detectionCount > 0">
+
+    <div class="detected">
+      ⚠️ {{ detectionCount }} polyp(s) detected!
+    </div>
+
+    <div>
+      Please consult with a healthcare professional
+      for further evaluation.
+    </div>
+
+  </ng-container>
+
+  <ng-container *ngIf="detectionCount === 0">
+
+    <div class="clear">
+      ✅ No polyps detected
+    </div>
+
+    <div>
+      This image appears to be clear of polyps.
+    </div>
+
+  </ng-container>
+
+</div>
+
+
+<footer class="site-footer">
+
+  <div class="footer-branding">
+
+    <img
+      src="assets/images/colonScopy.png"
+      class="footer-logo-img">
+
+    <span class="footer-title">
+      Early Detection AI
+    </span>
+
+  </div>
+
+  <div class="footer-bottom">
+    &copy; 2025 Early Detection AI.
+    All rights reserved.
+  </div>
+
+</footer>

@@ -1,0 +1,599 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+
+/* =========================
+   HEADER
+   ========================= */
+
+.upload-header-container {
+  width: 100%;
+  min-height: 74px;
+  padding: 22px 32px 16px;
+
+  display: flex;
+  align-items: center;
+
+  background: linear-gradient(90deg, #25306b, #3ec6e0);
+  border-radius: 0 0 18px 18px;
+
+  margin-bottom: 28px;
+}
+
+.upload-header {
+  margin: 0;
+
+  font-family: 'Montserrat', Arial, sans-serif;
+  font-size: 2rem;
+  font-weight: 800;
+
+  color: #fff;
+}
+
+.upload-header span {
+  color: #3ec6e0;
+  background: #fff;
+
+  padding: 2px 10px;
+  margin-left: 8px;
+
+  border-radius: 10px;
+}
+
+
+/* =========================
+   MAIN CONTAINER
+   ========================= */
+
+.video-main {
+  display: flex;
+  gap: 22px;
+
+  width: calc(100% - 16px);
+  min-height: 600px;
+
+  margin: 0 8px;
+  padding: 32px 24px;
+
+  background: #3ec6e0;
+  border-radius: 18px;
+
+  box-shadow: 0 2px 20px rgba(8, 15, 58, 0.16);
+}
+
+
+/* =========================
+   LEFT VIDEO BOX
+   ========================= */
+
+.video-left {
+  position: relative;
+
+  flex: 3;
+  min-width: 0;
+  min-height: 600px;
+
+  background: #fff;
+  border-radius: 14px;
+
+  box-shadow: 0 2px 12px rgba(8, 15, 58, 0.1);
+}
+
+
+/* =========================
+   RIGHT RESULTS BOX
+   ========================= */
+
+.video-right {
+  position: relative;
+
+  flex: 1;
+  min-width: 280px;
+  min-height: 600px;
+
+  display: flex;
+  flex-direction: column;
+
+  background: #fff;
+  border-radius: 14px;
+
+  box-shadow: 0 2px 12px rgba(8, 15, 58, 0.1);
+}
+
+
+/* =========================
+   LABELS
+   ========================= */
+
+.video-label {
+  position: absolute;
+
+  top: -20px;
+  left: 24px;
+
+  z-index: 10;
+
+  padding: 6px 18px;
+
+  background: #080f3a;
+  color: #fff;
+
+  border-radius: 14px;
+
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+
+/* =========================
+   UPLOAD AREA
+   ========================= */
+
+.video-upload-section {
+  width: 100%;
+  height: 100%;
+  min-height: 600px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  position: relative;
+
+  border-radius: 14px;
+}
+
+
+/* =========================
+   UPLOAD BUTTON
+   ========================= */
+
+.upload-btn {
+  display: block;
+
+  padding: 18px 44px;
+
+  background: #3191c6;
+  color: #fff;
+
+  border: none;
+  border-radius: 14px;
+
+  font-size: 1.18rem;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition: 0.2s ease;
+}
+
+.upload-btn:hover {
+  background: #25306b;
+  transform: translateY(-2px);
+}
+
+
+/* =========================
+   VIDEO
+   ========================= */
+
+.video-preview {
+  position: absolute;
+
+  top: 0;
+  left: 0;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: contain;
+
+  background: #000;
+  border-radius: 14px;
+}
+
+
+/* =========================
+   PROCESSING
+   ========================= */
+
+.processing-status {
+  position: absolute;
+
+  top: 20px;
+  right: 20px;
+
+  z-index: 20;
+
+  padding: 8px 16px;
+
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+
+  border-radius: 20px;
+}
+
+.processing-status .dot {
+  display: inline-block;
+
+  width: 8px;
+  height: 8px;
+
+  margin-right: 8px;
+
+  background: #00ff00;
+  border-radius: 50%;
+}
+
+
+/* =========================
+   CONVERTING
+   ========================= */
+
+.converting {
+  width: 100%;
+  height: 100%;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  color: #080f3a;
+  font-weight: 600;
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+
+  margin-bottom: 16px;
+
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid #3191c6;
+
+  border-radius: 50%;
+
+  animation: spin 1s linear infinite;
+}
+
+
+/* =========================
+   RESULTS HEADER
+   ========================= */
+
+.results-header {
+  height: 58px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+
+  padding: 12px 15px;
+
+  background: #f8f9fa;
+  border-bottom: 1px solid #eee;
+}
+
+
+/* =========================
+   CLEAR ALL
+   ========================= */
+
+.clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 7px 12px;
+
+  background: #666;
+  color: #fff;
+
+  border: none;
+  border-radius: 8px;
+
+  font-size: 0.9rem;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.clear-btn:hover {
+  background: #444;
+}
+
+
+/* =========================
+   RESULTS
+   ========================= */
+
+.detection-results {
+  flex: 1;
+  min-height: 0;
+
+  padding: 20px;
+
+  overflow-y: auto;
+}
+
+.placeholder {
+  margin-top: 50px;
+
+  text-align: center;
+  line-height: 1.5;
+
+  color: #666;
+}
+
+.robot {
+  margin-bottom: 10px;
+
+  font-size: 2rem;
+}
+
+
+/* =========================
+   DETECTION ITEM
+   ========================= */
+
+.result-item {
+  padding: 15px;
+  margin-bottom: 15px;
+
+  background: #f8f9fa;
+
+  border: 2px solid #ff4444;
+  border-radius: 12px;
+
+  cursor: pointer;
+}
+
+.result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 10px;
+
+  margin-bottom: 10px;
+}
+
+.warning {
+  color: #ff4444;
+  font-weight: 700;
+}
+
+.timestamp {
+  color: #666;
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+
+/* =========================
+   COMPARISON SLIDER
+   ========================= */
+
+.comparison-container {
+  position: relative;
+
+  width: 100%;
+  height: 220px;
+
+  overflow: hidden;
+
+  background: #000;
+  border-radius: 8px;
+
+  cursor: ew-resize;
+}
+
+.comparison-image {
+  position: absolute;
+
+  top: 0;
+  left: 0;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: contain;
+}
+
+.colored-wrapper {
+  position: absolute;
+
+  top: 0;
+  left: 0;
+
+  width: 100%;
+  height: 100%;
+
+  overflow: hidden;
+
+  clip-path: inset(0 50% 0 0);
+}
+
+.divider {
+  position: absolute;
+
+  top: 0;
+  bottom: 0;
+  left: 50%;
+
+  width: 4px;
+
+  background: #fff;
+
+  transform: translateX(-50%);
+}
+
+
+/* =========================
+   CHANGE VIDEO
+   ========================= */
+
+.change-video-btn {
+  display: block;
+
+  width: 100%;
+  max-width: 340px;
+
+  margin: 18px auto;
+
+  padding: 18px 44px;
+
+  background: #3191c6;
+  color: #fff;
+
+  border: none;
+  border-radius: 14px;
+
+  font-size: 1.1rem;
+  font-weight: 700;
+
+  cursor: pointer;
+}
+
+.change-video-btn:hover {
+  background: #25306b;
+}
+
+
+/* =========================
+   FOOTER
+   ========================= */
+
+.site-footer {
+  width: 100%;
+
+  margin-top: 36px;
+  padding: 22px 0 16px;
+
+  background: linear-gradient(90deg, #25306b, #3ec6e0);
+  color: #fff;
+
+  text-align: center;
+
+  border-radius: 18px 18px 0 0;
+}
+
+.footer-branding {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.footer-logo-img {
+  width: 44px;
+  height: 44px;
+
+  margin-right: 12px;
+
+  object-fit: contain;
+
+  background: #fff;
+  border-radius: 50%;
+}
+
+.footer-title {
+  font-size: 1.22rem;
+  font-weight: 800;
+}
+
+.footer-bottom {
+  margin-top: 8px;
+}
+
+
+/* =========================
+   ANIMATION
+   ========================= */
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+/* =========================
+   TABLET / MOBILE
+   ========================= */
+
+@media (max-width: 900px) {
+
+  .video-main {
+    flex-direction: column;
+  }
+
+  .video-left,
+  .video-right {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .video-left {
+    min-height: 450px;
+  }
+
+  .video-upload-section {
+    min-height: 450px;
+  }
+
+  .video-right {
+    min-height: 500px;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .upload-header-container {
+    padding: 18px 20px;
+  }
+
+  .upload-header {
+    font-size: 1.4rem;
+  }
+
+  .video-main {
+    width: 100%;
+    margin: 0;
+
+    padding: 28px 12px;
+  }
+
+  .video-left {
+    min-height: 350px;
+  }
+
+  .video-upload-section {
+    min-height: 350px;
+  }
+
+  .video-right {
+    min-height: 450px;
+  }
+
+  .result-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .comparison-container {
+    height: 190px;
+  }
+}

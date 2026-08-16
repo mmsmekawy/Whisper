@@ -2,14 +2,13 @@ import {
   Component,
   ElementRef,
   ViewChild,
-  OnDestroy
+  OnDestroy,
+  ChangeDetectorRef
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
 
-import {
-  ApiService
-} from '../services/api.service';
+import { ApiService } from '../services/api.service';
 
 interface DetectionResult {
   success: boolean;
@@ -24,6 +23,7 @@ interface Detection {
   count: number;
   originalImage: string;
   coloredImage: string;
+  sliderPosition: number;
 }
 
 @Component({
@@ -33,11 +33,10 @@ interface Detection {
   templateUrl: './upload-video.component.html',
   styleUrl: './upload-video.component.css'
 })
-export class UploadVideoComponent
-  implements OnDestroy {
+export class UploadVideoComponent implements OnDestroy {
 
   @ViewChild('videoPreview')
-  videoPreview!: ElementRef<HTMLVideoElement>;
+  videoPreview?: ElementRef<HTMLVideoElement>;
 
   @ViewChild('videoCanvas')
   videoCanvas!: ElementRef<HTMLCanvasElement>;
@@ -54,15 +53,21 @@ export class UploadVideoComponent
 
   errorMessage = '';
 
-  private intervalId: any = null;
+  private intervalId: ReturnType<typeof setInterval> | null = null;
 
   private frameInFlight = false;
 
   private readonly FRAME_INTERVAL = 1000;
 
   constructor(
-    private api: ApiService
+    private api: ApiService,
+    private cdr: ChangeDetectorRef
+
   ) {}
+
+  // ============================================================
+  // SELECT VIDEO
+  // ============================================================
 
   selectVideo(event: Event): void {
 
@@ -76,7 +81,9 @@ export class UploadVideoComponent
     const file = input.files[0];
 
     if (!file.type.startsWith('video/')) {
+
       alert('Please select a valid video file.');
+
       return;
     }
 
@@ -88,15 +95,28 @@ export class UploadVideoComponent
 
     this.stopProcessing();
 
-    const video =
-      this.videoPreview.nativeElement;
+    /*
+     * IMPORTANT:
+     *
+     * Do NOT access this.videoPreview here.
+     *
+     * The <video> element has *ngIf="videoUrl && !converting",
+     * so it does not exist yet when the user selects the file.
+     */
 
     const canPlay =
       ['video/mp4', 'video/webm', 'video/ogg']
-        .includes(file.type) &&
-      video.canPlayType(file.type) !== '';
+        .includes(file.type);
 
     if (canPlay) {
+
+      // Release previous object URL
+      if (
+        this.videoUrl &&
+        this.videoUrl.startsWith('blob:')
+      ) {
+        URL.revokeObjectURL(this.videoUrl);
+      }
 
       this.videoUrl =
         URL.createObjectURL(file);
@@ -107,43 +127,158 @@ export class UploadVideoComponent
     }
   }
 
-  private convertVideo(file: File): void {
+  // ============================================================
+  // CONVERT VIDEO
+  // ============================================================
 
-    this.converting = true;
+  
+private convertVideo(file: File): void {
 
-    this.api.convertVideo(file)
-      .subscribe({
+  this.converting = true;
+  this.videoUrl = null;
+  this.errorMessage = '';
 
-        next: (result) => {
+  this.api.convertVideo(file).subscribe({
 
-          this.converting = false;
+    next: (result) => {
 
-          if (!result.success) {
+      console.log('Conversion result:', result);
 
-            this.errorMessage =
-              result.error ||
-              'Video conversion failed.';
+      if (!result.success || !result.stream_url) {
 
-            return;
-          }
+        this.converting = false;
 
-          this.videoUrl =
-            result.stream_url;
-        },
+        this.errorMessage =
+          result.error ||
+          'Video conversion failed.';
 
-        error: (error) => {
+        return;
+      }
 
-          this.converting = false;
+      const url =
+        this.api.getVideoUrl(result.stream_url);
 
-          this.errorMessage =
-            error.error?.error ||
-            error.message ||
-            'Could not prepare this video for playback.';
-        }
-      });
+      console.log('Setting video URL:', url);
+
+      this.videoUrl = url;
+      this.converting = false;
+
+      // IMPORTANT:
+      // Force Angular to create the <video> element
+      // because it is inside *ngIf.
+      this.cdr.detectChanges();
+
+      console.log(
+        'Video element after detectChanges:',
+        this.videoPreview?.nativeElement
+      );
+
+      const video =
+        this.videoPreview?.nativeElement;
+
+      if (!video) {
+        console.error(
+          'VIDEO ELEMENT STILL DOES NOT EXIST'
+        );
+        return;
+      }
+
+      // Explicitly tell the browser to load the URL
+      video.src = url;
+      video.load();
+
+      console.log(
+        'Video src:',
+        video.src
+      );
+    },
+
+    error: (error) => {
+
+      this.converting = false;
+
+      this.errorMessage =
+        error.error?.error ||
+        error.message ||
+        'Could not prepare this video for playback.';
+
+      console.error(
+        'Video conversion error:',
+        error
+      );
+    }
+
+  });
+}
+onVideoLoaded(): void {
+
+  const video =
+    this.videoPreview?.nativeElement;
+
+  if (!video) {
+    console.error('Video element is not available.');
+    return;
   }
 
+  console.log('VIDEO LOADED');
+
+  console.log('Video URL:', video.src);
+
+  console.log(
+    'Video dimensions:',
+    video.videoWidth,
+    'x',
+    video.videoHeight
+  );
+
+  console.log(
+    'Duration:',
+    video.duration
+  );
+
+  video.play().catch(error => {
+
+    console.warn(
+      'Autoplay blocked. Press Play manually.',
+      error
+    );
+
+  });
+}
+onVideoError(): void {
+
+  const video =
+    this.videoPreview?.nativeElement;
+
+  console.error(
+    'VIDEO ERROR:',
+    video?.error
+  );
+
+  if (video?.error) {
+    console.error(
+      'Error code:',
+      video.error.code
+    );
+
+    console.error(
+      'Error message:',
+      video.error.message
+    );
+  }
+}
+  // ============================================================
+  // VIDEO PLAY
+  // ============================================================
+
   onVideoPlay(): void {
+
+    const video =
+      this.videoPreview?.nativeElement;
+
+    if (!video) {
+      return;
+    }
 
     if (!this.currentFile) {
       return;
@@ -164,25 +299,43 @@ export class UploadVideoComponent
       );
   }
 
+  // ============================================================
+  // VIDEO PAUSE
+  // ============================================================
+
   onVideoPause(): void {
+
     this.stopProcessing();
   }
 
+  // ============================================================
+  // VIDEO ENDED
+  // ============================================================
+
   onVideoEnded(): void {
+
     this.stopProcessing();
   }
+
+  // ============================================================
+  // STOP PROCESSING
+  // ============================================================
 
   private stopProcessing(): void {
 
     this.processing = false;
 
-    if (this.intervalId) {
+    if (this.intervalId !== null) {
 
       clearInterval(this.intervalId);
 
       this.intervalId = null;
     }
   }
+
+  // ============================================================
+  // PROCESS FRAME
+  // ============================================================
 
   private async processFrame(): Promise<void> {
 
@@ -191,7 +344,11 @@ export class UploadVideoComponent
     }
 
     const video =
-      this.videoPreview.nativeElement;
+      this.videoPreview?.nativeElement;
+
+    if (!video) {
+      return;
+    }
 
     if (
       !video.videoWidth ||
@@ -243,15 +400,26 @@ export class UploadVideoComponent
     }
   }
 
+  // ============================================================
+  // CAPTURE FRAME
+  // ============================================================
+
   private captureFrame(): Promise<Blob | null> {
 
     return new Promise(resolve => {
 
       const video =
-        this.videoPreview.nativeElement;
+        this.videoPreview?.nativeElement;
 
       const canvas =
-        this.videoCanvas.nativeElement;
+        this.videoCanvas?.nativeElement;
+
+      if (!video || !canvas) {
+
+        resolve(null);
+
+        return;
+      }
 
       canvas.width =
         video.videoWidth;
@@ -263,7 +431,9 @@ export class UploadVideoComponent
         canvas.getContext('2d');
 
       if (!context) {
+
         resolve(null);
+
         return;
       }
 
@@ -282,6 +452,10 @@ export class UploadVideoComponent
       );
     });
   }
+
+  // ============================================================
+  // ADD DETECTION
+  // ============================================================
 
   private addDetection(
     result: DetectionResult,
@@ -310,12 +484,20 @@ export class UploadVideoComponent
     });
   }
 
+  // ============================================================
+  // JUMP TO DETECTION
+  // ============================================================
+
   jumpToDetection(
     detection: Detection
   ): void {
 
     const video =
-      this.videoPreview.nativeElement;
+      this.videoPreview?.nativeElement;
+
+    if (!video) {
+      return;
+    }
 
     video.pause();
 
@@ -327,6 +509,10 @@ export class UploadVideoComponent
       block: 'center'
     });
   }
+
+  // ============================================================
+  // FORMAT TIME
+  // ============================================================
 
   formatTime(seconds: number): string {
 
@@ -341,20 +527,46 @@ export class UploadVideoComponent
       .padStart(2, '0')}`;
   }
 
+  // ============================================================
+  // CLEAR RESULTS
+  // ============================================================
+
   clearResults(): void {
+
     this.detections = [];
   }
 
-  changeVideo(input: HTMLInputElement): void {
+  // ============================================================
+  // CHANGE VIDEO
+  // ============================================================
+
+  changeVideo(
+    input: HTMLInputElement
+  ): void {
+
+    this.stopProcessing();
+
+    input.value = '';
+
     input.click();
   }
+
+  // ============================================================
+  // DESTROY
+  // ============================================================
 
   ngOnDestroy(): void {
 
     this.stopProcessing();
 
-    if (this.videoUrl) {
-      URL.revokeObjectURL(this.videoUrl);
+    if (
+      this.videoUrl &&
+      this.videoUrl.startsWith('blob:')
+    ) {
+
+      URL.revokeObjectURL(
+        this.videoUrl
+      );
     }
   }
 }

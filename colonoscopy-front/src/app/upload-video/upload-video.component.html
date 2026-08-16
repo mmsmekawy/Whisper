@@ -64,19 +64,21 @@
 
 
       <!-- Video -->
-      <video
-        #videoPreview
-        *ngIf="videoUrl && !converting"
-        class="video-preview"
-        [src]="videoUrl"
-        controls
-        playsinline
-        muted
-        (play)="onVideoPlay()"
-        (pause)="onVideoPause()"
-        (ended)="onVideoEnded()">
-
-      </video>
+<video
+  #videoPreview
+  *ngIf="videoUrl && !converting"
+  class="video-preview"
+  [src]="videoUrl"
+  crossorigin="anonymous"
+  controls
+  playsinline
+  muted
+  preload="metadata"
+  (loadedmetadata)="onVideoLoaded()"
+  (play)="onVideoPlay()"
+  (pause)="onVideoPause()"
+  (ended)="onVideoEnded()">
+</video>
 
     </div>
 
@@ -151,26 +153,34 @@
         </div>
 
 
-        <div
-          class="comparison-container">
+      <div class="comparison-container">
 
-          <img
-            [src]="detection.originalImage"
-            class="comparison-image">
+  <img
+    [src]="detection.originalImage"
+    class="comparison-image original-image">
 
+  <div
+    class="colored-wrapper"
+    [style.width.%]="detection.sliderPosition">
 
-          <div
-            class="colored-wrapper">
+    <img
+      [src]="detection.coloredImage"
+      class="comparison-image colored-image">
 
-            <img
-              [src]="detection.coloredImage"
-              class="comparison-image">
+  </div>
 
-          </div>
+  <div
+    class="divider"
+    [style.left.%]="detection.sliderPosition"
+    (mousedown)="startSliderDrag($event, detection)">
 
-          <div class="divider"></div>
+    <div class="slider-handle">
+      ⇆
+    </div>
 
-        </div>
+  </div>
+
+</div>
 
       </div>
 

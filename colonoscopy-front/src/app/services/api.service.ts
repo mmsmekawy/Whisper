@@ -7,6 +7,9 @@ export interface ImageDetectionResult {
   detection_count: number;
   original_image?: string;
   colored_image?: string;
+  mask_image?: string;
+  detections?: any[];
+  session_id?: string;
   error?: string;
 }
 
@@ -15,30 +18,48 @@ export interface ImageDetectionResult {
 })
 export class ApiService {
 
-  private apiUrl = 'http://localhost:5000/api';
+  private readonly API_URL = 'http://localhost:5000/api';
 
   constructor(private http: HttpClient) {}
 
-processImage(file: File | Blob): Observable<any> {
-  const formData = new FormData();
+  processImage(file: Blob): Observable<ImageDetectionResult> {
 
-  formData.append('image', file, 'frame.jpg');
+    const formData = new FormData();
 
-  return this.http.post<any>(
-    `${this.apiUrl}/process-image`,
-    formData
-  );
-}
+    formData.append(
+      'image',
+      file,
+      'frame.jpg'
+    );
+
+    return this.http.post<ImageDetectionResult>(
+      `${this.API_URL}/process-image`,
+      formData
+    );
+  }
 
   convertVideo(file: File): Observable<any> {
 
     const formData = new FormData();
 
-    formData.append('video', file);
+    formData.append(
+      'video',
+      file,
+      file.name
+    );
 
-    return this.http.post(
-      `${this.apiUrl}/convert-video`,
+    return this.http.post<any>(
+      `${this.API_URL}/convert-video`,
       formData
     );
+  }
+
+  getVideoUrl(streamUrl: string): string {
+
+    if (streamUrl.startsWith('http')) {
+      return streamUrl;
+    }
+
+    return `http://localhost:5000${streamUrl}`;
   }
 }

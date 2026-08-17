@@ -1,105 +1,105 @@
 <div class="upload-header-container">
-  <div class="upload-header">
-    Live <span>Stream</span>
-  </div>
+    <div class="upload-header">Start A Live <span>Stream</span></div>
 </div>
-
 <div class="live-main">
-
-  <div class="camera-card">
-
-    <div class="video-label">
-      Live Camera
+    <div class="live-left" #liveLeft>
+        <div class="live-label">Live Colonoscopy</div>
+        <video #liveVideo
+            style="width:100%; height:100%; object-fit:cover; border-radius:14px; background:#000;" autoplay
+            muted></video>
+        <canvas #videoCanvas style="display:none;"></canvas>
+        <div id="processingControls"
+            style="position:absolute; bottom:20px; left:20px; right:20px; display:flex; gap:10px; justify-content:center;">
+            <button #startProcessingBtn
+                style="background:#00aa00; color:#fff; border:none; border-radius:20px; padding:12px 24px; font-weight:600; cursor:pointer; transition:all 0.2s;">Start
+                AI Processing</button>
+            <button #stopProcessingBtn
+                style="background:#ff4444; color:#fff; border:none; border-radius:20px; padding:12px 24px; font-weight:600; cursor:pointer; transition:all 0.2s; display:none;">Stop
+                Processing</button>
+        </div>
+        <div #processingStatus
+            style="position:absolute; top:20px; right:20px; background:rgba(0,0,0,0.7); color:#fff; padding:8px 16px; border-radius:20px; font-size:0.9rem; display:none;">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <div style="width:8px; height:8px; background:#00ff00; border-radius:50%; animation:pulse 1s infinite;">
+                </div>
+                AI Processing Active
+            </div>
+        </div>
     </div>
-
-    <video
-      #videoElement
-      autoplay
-      muted
-      playsinline>
-    </video>
-
-    <canvas
-      #canvas
-      style="display:none">
-    </canvas>
-
-    <div class="camera-controls">
-
-      <button
-        class="start-btn"
-        (click)="startCamera()"
-        [disabled]="isStreaming">
-
-        Start Camera
-
-      </button>
-
-      <button
-        class="stop-btn"
-        (click)="stopCamera()"
-        [disabled]="!isStreaming">
-
-        Stop Camera
-
-      </button>
-
-      <button
-        class="clear-btn"
-        (click)="clearResults()">
-
-        Clear Results
-
-      </button>
-
+    <div class="live-right">
+        <div class="live-label">AI Detection Results</div>
+        <div style="padding:15px; border-bottom:1px solid #eee; background:#f8f9fa;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+                <div style="display:flex; align-items:center; gap:8px; font-size:0.9rem; color:#333;">
+                    <label for="mirrorToggle" style="font-weight:600;">Mirror Video:</label>
+                    <input type="checkbox" #mirrorToggle id="mirrorToggle" style="width:16px; height:16px; cursor:pointer;"
+                        checked>
+                </div>
+                <button #clearResultsBtn
+                    style="background:#666; color:#fff; border:none; border-radius:8px; padding:6px 12px; font-size:0.9rem; font-weight:600; cursor:pointer; transition:all 0.2s;">Clear
+                    All</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; font-size:0.9rem; color:#333;">
+                <label for="cameraSelect" style="font-weight:600;">Camera:</label>
+                <select #cameraSelect id="cameraSelect"
+                    style="padding:4px 8px; border-radius:4px; border:1px solid #ddd; font-size:0.9rem; cursor:pointer;">
+                    <option value="">Loading cameras...</option>
+                </select>
+            </div>
+        </div>
+        <div #detectionResults style="padding:20px; height:calc(100% - 60px); overflow-y:auto;">
+            <div style="text-align:center; color:#666; margin-top:50px;">
+                <div style="font-size:2rem; margin-bottom:10px;">🤖</div>
+                <div>Start AI processing to see real-time polyp detection results</div>
+            </div>
+        </div>
     </div>
+</div>
+<!-- Recording confirmation modal -->
+<div #recordModalOverlay
+    style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(8,15,58,0.75); z-index:1000; align-items:center; justify-content:center;">
+    <div
+        style="background:#fff; border-radius:16px; padding:32px; max-width:420px; width:90%; box-shadow:0 8px 32px rgba(0,0,0,0.3); text-align:center;">
+        <div style="font-size:2.2rem; margin-bottom:10px;">🎥</div>
+        <h3 style="color:#080f3a; margin:0 0 8px 0; font-size:1.3rem;">Record this live session?</h3>
+        <p style="color:#555; font-size:0.95rem; margin-bottom:20px;">You can save a video recording of this live
+            stream to your device before it starts.</p>
 
-  </div>
-
-
-  <div class="results-card">
-
-    <div class="video-label">
-      AI Detection Results
-    </div>
-
-    <div class="detection-results">
-
-      <div
-        *ngIf="results.length === 0"
-        class="placeholder">
-
-        🤖
-
-        <p>
-          Start the camera to see
-          real-time polyp detection.
-        </p>
-
-      </div>
-
-
-      <div
-        *ngFor="let result of results"
-        class="result-item">
-
-        <div class="result-title">
-
-          ⚠️
-          {{ result.detection_count }}
-          Polyp(s) Detected!
-
+        <div #recordChoiceButtons style="display:flex; gap:12px; justify-content:center; margin-bottom:6px;">
+            <button #recordYesBtn
+                style="background:#00aa00; color:#fff; border:none; border-radius:20px; padding:10px 22px; font-weight:600; cursor:pointer;">Yes,
+                record it</button>
+            <button #recordNoBtn
+                style="background:#666; color:#fff; border:none; border-radius:20px; padding:10px 22px; font-weight:600; cursor:pointer;">No,
+                don't record</button>
         </div>
 
-        <img
-          *ngIf="result.colored_image"
-          [src]="'data:image/jpeg;base64,' + result.colored_image"
-          alt="Detection">
-
-      </div>
-
+        <div #recordFileNameSection style="display:none; text-align:left; margin-top:14px;">
+            <label for="recordFileNameInput" style="font-weight:600; color:#333; font-size:0.9rem;">File
+                name:</label>
+            <input type="text" #recordFileNameInput id="recordFileNameInput" value="live_stream_recording"
+                style="width:100%; padding:8px 10px; margin:6px 0 8px 0; border:1px solid #ddd; border-radius:8px; font-size:0.95rem; box-sizing:border-box;">
+            <div #saveLocationHint style="font-size:0.82rem; color:#888; margin-bottom:16px;"></div>
+            <div style="display:flex; gap:10px;">
+                <button #recordConfirmBtn
+                    style="flex:1; background:#3ec6e0; color:#fff; border:none; border-radius:20px; padding:10px 16px; font-weight:600; cursor:pointer;">Choose
+                    location & Start</button>
+                <button #recordBackBtn
+                    style="background:#eee; color:#333; border:none; border-radius:20px; padding:10px 16px; font-weight:600; cursor:pointer;">Back</button>
+            </div>
+        </div>
     </div>
-
-  </div>
-
 </div>
+
+<footer class="site-footer"
+    style="background:linear-gradient(90deg, #25306b 0%, #3ec6e0 100%); color:#fff; text-align:center; font-size:1rem; padding:22px 0 16px 0; min-height:74px; border-radius:18px 18px 0 0; margin-top:36px;">
+    <div class="footer-content footer-centered">
+        <div class="footer-branding">
+            <img src="assets/images/colonScopy.png" alt="Colonoscopy Logo" class="footer-logo-img"
+                style="width:44px;height:44px;object-fit:contain;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(8,15,58,0.11);margin-right:12px;vertical-align:middle;">
+            <span class="footer-title" style="font-weight:800;font-size:1.22rem;letter-spacing:1px;">Early
+                Detection AI</span>
+        </div>
+    </div>
+    <div class="footer-bottom" style="margin-top:8px;">&copy; 2025 Early Detection AI. All rights reserved.</div>
+</footer>

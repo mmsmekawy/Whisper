@@ -1,572 +1,407 @@
-import {
-  Component,
-  ElementRef,
-  ViewChild,
-  OnDestroy,
-  ChangeDetectorRef
-} from '@angular/core';
+import { Component, ElementRef, ViewChild, AfterViewInit, OnDestroy, ViewEncapsulation } from '@angular/core';
 
-import { CommonModule } from '@angular/common';
+/**
+ * Ported 1:1 from the original inline <script> ComparisonSlider class.
+ * It still builds its DOM manually (not via Angular templates) because
+ * it's instantiated dynamically per detection result, exactly like the
+ * original vanilla JS version.
+ */
+class ComparisonSlider {
+  container: HTMLElement;
+  originalImg!: HTMLImageElement;
+  coloredWrapper!: HTMLDivElement;
+  coloredImg!: HTMLImageElement;
+  divider!: HTMLDivElement;
 
-import { ApiService } from '../services/api.service';
+  private _dragging = false;
+  private _percent: number;
 
-interface DetectionResult {
-  success: boolean;
-  detection_count: number;
-  original_image?: string;
-  colored_image?: string;
-  error?: string;
-}
+  constructor(container: HTMLElement, originalSrc: string, coloredSrc: string, startPercent = 90) {
+    this.container = container;
+    this.container.classList.add('cs-container');
+    this.container.innerHTML = '';
 
-interface Detection {
-  timestamp: number;
-  count: number;
-  originalImage: string;
-  coloredImage: string;
-  sliderPosition: number;
+    // Base layer: Original unprocessed image
+    this.originalImg = document.createElement('img');
+    this.originalImg.src = originalSrc;
+    this.originalImg.className = 'cs-image cs-original';
+    this.originalImg.draggable = false;
+
+    // Overlay layer: Colored/annotated diagnosis image
+    this.coloredWrapper = document.createElement('div');
+    this.coloredWrapper.className = 'cs-colored-wrapper';
+
+    this.coloredImg = document.createElement('img');
+    this.coloredImg.src = coloredSrc;
+    this.coloredImg.className = 'cs-image cs-colored';
+    this.coloredImg.draggable = false;
+
+    this.coloredWrapper.appendChild(this.coloredImg);
+
+    // Simple line divider
+    this.divider = document.createElement('div');
+    this.divider.className = 'cs-divider';
+
+    this.container.appendChild(this.originalImg);
+    this.container.appendChild(this.coloredWrapper);
+    this.container.appendChild(this.divider);
+
+    this._percent = startPercent;
+
+    this._onPointerDown = this._onPointerDown.bind(this);
+    this._onPointerMove = this._onPointerMove.bind(this);
+    this._onPointerUp = this._onPointerUp.bind(this);
+
+    this.container.addEventListener('mousedown', this._onPointerDown);
+    this.container.addEventListener('touchstart', this._onPointerDown, { passive: false });
+
+    window.addEventListener('mousemove', this._onPointerMove);
+    window.addEventListener('touchmove', this._onPointerMove, { passive: false });
+    window.addEventListener('mouseup', this._onPointerUp);
+    window.addEventListener('touchend', this._onPointerUp);
+
+    this.originalImg.addEventListener('load', () => this._setPercent(this._percent));
+    if (this.originalImg.complete) this._setPercent(this._percent);
+  }
+
+  private _onPointerDown(e: MouseEvent | TouchEvent) {
+    this._dragging = true;
+    this._movePointer(e);
+    e.preventDefault();
+  }
+
+  private _onPointerMove(e: MouseEvent | TouchEvent) {
+    if (!this._dragging) return;
+    this._movePointer(e);
+    e.preventDefault();
+  }
+
+  private _onPointerUp() {
+    this._dragging = false;
+  }
+
+  private _movePointer(e: MouseEvent | TouchEvent) {
+    const rect = this.container.getBoundingClientRect();
+    const clientX = (e as TouchEvent).touches
+      ? (e as TouchEvent).touches[0].clientX
+      : (e as MouseEvent).clientX;
+    let percent = ((clientX - rect.left) / rect.width) * 100;
+    percent = Math.max(0, Math.min(100, percent));
+    this._setPercent(percent);
+  }
+
+  private _setPercent(percent: number) {
+    this._percent = percent;
+    this.coloredWrapper.style.clipPath = `inset(0 ${100 - percent}% 0 0)`;
+    this.divider.style.left = `${percent}%`;
+  }
+
+  update(originalSrc: string, coloredSrc: string) {
+    this.originalImg.src = originalSrc;
+    this.coloredImg.src = coloredSrc;
+    this._setPercent(90);
+  }
 }
 
 @Component({
   selector: 'app-upload-video',
-  standalone: true,
-  imports: [CommonModule],
   templateUrl: './upload-video.component.html',
-  styleUrl: './upload-video.component.css'
+  styleUrls: ['./upload-video.component.css'],
+  encapsulation: ViewEncapsulation.None
 })
-export class UploadVideoComponent implements OnDestroy {
+export class UploadVideoComponent implements AfterViewInit, OnDestroy {
+  @ViewChild('videoFileInput') videoFileInputRef!: ElementRef<HTMLInputElement>;
+  @ViewChild('videoPreview') videoPreviewRef!: ElementRef<HTMLVideoElement>;
+  @ViewChild('uploadBtn') uploadBtnRef!: ElementRef<HTMLButtonElement>;
+  @ViewChild('changeVideoBtn') changeVideoBtnRef!: ElementRef<HTMLButtonElement>;
+  @ViewChild('videoCanvas') videoCanvasRef!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('processingStatus') processingStatusRef!: ElementRef<HTMLDivElement>;
+  @ViewChild('detectionResults') detectionResultsRef!: ElementRef<HTMLDivElement>;
+  @ViewChild('convertingContainer') convertingContainerRef!: ElementRef<HTMLDivElement>;
+  @ViewChild('clearResultsBtn') clearResultsBtnRef!: ElementRef<HTMLButtonElement>;
 
-  @ViewChild('videoPreview')
-  videoPreview?: ElementRef<HTMLVideoElement>;
-
-  @ViewChild('videoCanvas')
-  videoCanvas!: ElementRef<HTMLCanvasElement>;
-
-  currentFile: File | null = null;
-
-  videoUrl: string | null = null;
-
-  detections: Detection[] = [];
-
-  processing = false;
-
-  converting = false;
-
-  errorMessage = '';
-
-  private intervalId: ReturnType<typeof setInterval> | null = null;
-
+  private currentFile: File | null = null;
+  private processingInterval: ReturnType<typeof setInterval> | null = null;
+  private isProcessing = false;
   private frameInFlight = false;
 
-  private readonly FRAME_INTERVAL = 1000;
+  private readonly FRAME_INTERVAL_MS = 1000;
+  private readonly NATIVELY_PLAYABLE = ['video/mp4', 'video/webm', 'video/ogg'];
+  private readonly API_BASE = 'http://localhost:5000';
 
-  constructor(
-    private api: ApiService,
-    private cdr: ChangeDetectorRef
+  ngAfterViewInit(): void {
+    const uploadBtn = this.uploadBtnRef.nativeElement;
+    const changeVideoBtn = this.changeVideoBtnRef.nativeElement;
+    const videoFileInput = this.videoFileInputRef.nativeElement;
+    const videoPreview = this.videoPreviewRef.nativeElement;
+    const clearResultsBtn = this.clearResultsBtnRef.nativeElement;
 
-  ) {}
+    uploadBtn.addEventListener('click', () => videoFileInput.click());
+    changeVideoBtn.addEventListener('click', () => videoFileInput.click());
 
-  // ============================================================
-  // SELECT VIDEO
-  // ============================================================
+    videoFileInput.addEventListener('change', (event: Event) => this.onFileChange(event));
 
-  selectVideo(event: Event): void {
+    videoPreview.addEventListener('error', () => this.onVideoError());
+    videoPreview.addEventListener('play', () => this.startFrameProcessing());
+    videoPreview.addEventListener('pause', () => this.stopFrameProcessing());
+    videoPreview.addEventListener('ended', () => this.stopFrameProcessing());
 
-    const input =
-      event.target as HTMLInputElement;
+    clearResultsBtn.addEventListener('click', () => this.clearAllResults());
+  }
 
-    if (!input.files?.length) {
-      return;
-    }
+  ngOnDestroy(): void {
+    this.stopFrameProcessing();
+  }
 
-    const file = input.files[0];
+  private async onFileChange(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files ? input.files[0] : null;
 
-    if (!file.type.startsWith('video/')) {
-
+    if (!file || !file.type.startsWith('video/')) {
       alert('Please select a valid video file.');
-
       return;
     }
 
     this.currentFile = file;
+    this.stopFrameProcessing();
+    this.clearAllResults();
 
-    this.detections = [];
+    this.uploadBtnRef.nativeElement.style.display = 'none';
+    this.changeVideoBtnRef.nativeElement.style.display = 'block';
 
-    this.errorMessage = '';
+    const videoPreview = this.videoPreviewRef.nativeElement;
+    const canPlayNatively =
+      this.NATIVELY_PLAYABLE.includes(file.type) && videoPreview.canPlayType(file.type) !== '';
 
-    this.stopProcessing();
-
-    /*
-     * IMPORTANT:
-     *
-     * Do NOT access this.videoPreview here.
-     *
-     * The <video> element has *ngIf="videoUrl && !converting",
-     * so it does not exist yet when the user selects the file.
-     */
-
-    const canPlay =
-      ['video/mp4', 'video/webm', 'video/ogg']
-        .includes(file.type);
-
-    if (canPlay) {
-
-      // Release previous object URL
-      if (
-        this.videoUrl &&
-        this.videoUrl.startsWith('blob:')
-      ) {
-        URL.revokeObjectURL(this.videoUrl);
-      }
-
-      this.videoUrl =
-        URL.createObjectURL(file);
-
+    if (canPlayNatively) {
+      this.playFile(file);
     } else {
-
-      this.convertVideo(file);
+      await this.convertAndPlay(file);
     }
   }
 
-  // ============================================================
-  // CONVERT VIDEO
-  // ============================================================
+  private playFile(fileOrUrl: File | string): void {
+    const videoPreview = this.videoPreviewRef.nativeElement;
+    this.convertingContainerRef.nativeElement.style.display = 'none';
 
-  
-private convertVideo(file: File): void {
+    // Needed so frames from a cross-origin video (backend on :5000, app on :4200)
+    // can be drawn to <canvas> and read back via toBlob() without a
+    // "Tainted canvases may not be exported" SecurityError.
+    videoPreview.crossOrigin = 'anonymous';
 
-  this.converting = true;
-  this.videoUrl = null;
-  this.errorMessage = '';
-
-  this.api.convertVideo(file).subscribe({
-
-    next: (result) => {
-
-      console.log('Conversion result:', result);
-
-      if (!result.success || !result.stream_url) {
-
-        this.converting = false;
-
-        this.errorMessage =
-          result.error ||
-          'Video conversion failed.';
-
-        return;
-      }
-
-      const url =
-        this.api.getVideoUrl(result.stream_url);
-
-      console.log('Setting video URL:', url);
-
-      this.videoUrl = url;
-      this.converting = false;
-
-      // IMPORTANT:
-      // Force Angular to create the <video> element
-      // because it is inside *ngIf.
-      this.cdr.detectChanges();
-
-      console.log(
-        'Video element after detectChanges:',
-        this.videoPreview?.nativeElement
-      );
-
-      const video =
-        this.videoPreview?.nativeElement;
-
-      if (!video) {
-        console.error(
-          'VIDEO ELEMENT STILL DOES NOT EXIST'
-        );
-        return;
-      }
-
-      // Explicitly tell the browser to load the URL
-      video.src = url;
-      video.load();
-
-      console.log(
-        'Video src:',
-        video.src
-      );
-    },
-
-    error: (error) => {
-
-      this.converting = false;
-
-      this.errorMessage =
-        error.error?.error ||
-        error.message ||
-        'Could not prepare this video for playback.';
-
-      console.error(
-        'Video conversion error:',
-        error
-      );
+    if (typeof fileOrUrl === 'string') {
+      videoPreview.src = fileOrUrl;
+    } else {
+      videoPreview.src = URL.createObjectURL(fileOrUrl);
     }
 
-  });
-}
-onVideoLoaded(): void {
-
-  const video =
-    this.videoPreview?.nativeElement;
-
-  if (!video) {
-    console.error('Video element is not available.');
-    return;
+    videoPreview.load();
+    videoPreview.style.display = 'block';
+    videoPreview.play().catch((err) => {
+      console.warn('Autoplay was blocked, press play manually:', err);
+    });
   }
 
-  console.log('VIDEO LOADED');
+  private async convertAndPlay(file: File): Promise<void> {
+    const videoPreview = this.videoPreviewRef.nativeElement;
+    const convertingContainer = this.convertingContainerRef.nativeElement;
+    const detectionResults = this.detectionResultsRef.nativeElement;
 
-  console.log('Video URL:', video.src);
-
-  console.log(
-    'Video dimensions:',
-    video.videoWidth,
-    'x',
-    video.videoHeight
-  );
-
-  console.log(
-    'Duration:',
-    video.duration
-  );
-
-  video.play().catch(error => {
-
-    console.warn(
-      'Autoplay blocked. Press Play manually.',
-      error
-    );
-
-  });
-}
-onVideoError(): void {
-
-  const video =
-    this.videoPreview?.nativeElement;
-
-  console.error(
-    'VIDEO ERROR:',
-    video?.error
-  );
-
-  if (video?.error) {
-    console.error(
-      'Error code:',
-      video.error.code
-    );
-
-    console.error(
-      'Error message:',
-      video.error.message
-    );
-  }
-}
-  // ============================================================
-  // VIDEO PLAY
-  // ============================================================
-
-  onVideoPlay(): void {
-
-    const video =
-      this.videoPreview?.nativeElement;
-
-    if (!video) {
-      return;
-    }
-
-    if (!this.currentFile) {
-      return;
-    }
-
-    if (this.processing) {
-      return;
-    }
-
-    this.processing = true;
-
-    this.processFrame();
-
-    this.intervalId =
-      setInterval(
-        () => this.processFrame(),
-        this.FRAME_INTERVAL
-      );
-  }
-
-  // ============================================================
-  // VIDEO PAUSE
-  // ============================================================
-
-  onVideoPause(): void {
-
-    this.stopProcessing();
-  }
-
-  // ============================================================
-  // VIDEO ENDED
-  // ============================================================
-
-  onVideoEnded(): void {
-
-    this.stopProcessing();
-  }
-
-  // ============================================================
-  // STOP PROCESSING
-  // ============================================================
-
-  private stopProcessing(): void {
-
-    this.processing = false;
-
-    if (this.intervalId !== null) {
-
-      clearInterval(this.intervalId);
-
-      this.intervalId = null;
-    }
-  }
-
-  // ============================================================
-  // PROCESS FRAME
-  // ============================================================
-
-  private async processFrame(): Promise<void> {
-
-    if (this.frameInFlight) {
-      return;
-    }
-
-    const video =
-      this.videoPreview?.nativeElement;
-
-    if (!video) {
-      return;
-    }
-
-    if (
-      !video.videoWidth ||
-      !video.videoHeight
-    ) {
-      return;
-    }
-
-    this.frameInFlight = true;
-
-    const timestamp =
-      video.currentTime;
+    videoPreview.style.display = 'none';
+    convertingContainer.style.display = 'flex';
 
     try {
+      const formData = new FormData();
+      formData.append('video', file);
 
-      const blob =
-        await this.captureFrame();
+      const response = await fetch(`${this.API_BASE}/api/convert-video`, {
+        method: 'POST',
+        body: formData
+      });
 
-      if (!blob) {
-        return;
+      const result = await response.json();
+
+      if (!result.success) {
+        throw new Error(result.error || 'Conversion failed');
       }
 
-      const result =
-        await this.api
-          .processImage(blob)
-          .toPromise();
+      // Stream converted file via endpoint rather than loading base64 blob into memory
+      convertingContainer.style.display = 'none';
+      // stream_url from the backend is a relative path (e.g. /api/stream-video/xyz.mp4);
+      // resolve it against the backend origin, not Angular's.
+      this.playFile(`${this.API_BASE}${result.stream_url}`);
+    } catch (error: any) {
+      console.error('Error converting video:', error);
+      convertingContainer.style.display = 'none';
+      detectionResults.innerHTML = `<div class="error-message">Could not prepare this video for playback: ${error.message}</div>`;
+    }
+  }
 
-      if (
-        result?.success &&
-        result.detection_count > 0
-      ) {
+  private onVideoError(): void {
+    const videoPreview = this.videoPreviewRef.nativeElement;
+    const err = videoPreview.error;
+    if (!err) return;
 
-        this.addDetection(
-          result,
-          timestamp
-        );
+    const messages: { [key: number]: string } = {
+      1: 'Video loading was aborted.',
+      2: 'A network error prevented the video from loading.',
+      3: 'The video could not be decoded (corrupt file or unsupported codec).',
+      4: 'This video format/codec is not supported by your browser.'
+    };
+    const message = messages[err.code] || 'Unknown video error.';
+    this.detectionResultsRef.nativeElement.innerHTML = `<div class="error-message">${message}</div>`;
+  }
+
+  private startFrameProcessing(): void {
+    if (this.isProcessing || !this.currentFile) return;
+    this.isProcessing = true;
+    this.processingStatusRef.nativeElement.style.display = 'block';
+    this.processFrame();
+    this.processingInterval = setInterval(() => this.processFrame(), this.FRAME_INTERVAL_MS);
+  }
+
+  private stopFrameProcessing(): void {
+    this.isProcessing = false;
+    if (this.processingStatusRef) {
+      this.processingStatusRef.nativeElement.style.display = 'none';
+    }
+    if (this.processingInterval) {
+      clearInterval(this.processingInterval);
+      this.processingInterval = null;
+    }
+  }
+
+  private captureFrame(): Promise<Blob | null> {
+    const videoPreview = this.videoPreviewRef.nativeElement;
+    const videoCanvas = this.videoCanvasRef.nativeElement;
+
+    if (!videoPreview.videoWidth || !videoPreview.videoHeight) {
+      return Promise.resolve(null);
+    }
+
+    const ctx = videoCanvas.getContext('2d');
+    videoCanvas.width = videoPreview.videoWidth;
+    videoCanvas.height = videoPreview.videoHeight;
+    ctx!.drawImage(videoPreview, 0, 0, videoCanvas.width, videoCanvas.height);
+
+    // Slightly lower quality (0.70) speeds up frame uploads without losing polyp detection clarity
+    return new Promise((resolve) => videoCanvas.toBlob(resolve, 'image/jpeg', 0.70));
+  }
+
+  private async processFrame(): Promise<void> {
+    if (this.frameInFlight) return;
+    this.frameInFlight = true;
+
+    const videoPreview = this.videoPreviewRef.nativeElement;
+    const captureTimestamp = videoPreview.currentTime;
+
+    try {
+      const frameBlob = await this.captureFrame();
+      if (!frameBlob) return;
+
+      const formData = new FormData();
+      formData.append('image', frameBlob, 'frame.jpg');
+
+      const response = await fetch(`${this.API_BASE}/api/process-image`, {
+        method: 'POST',
+        body: formData
+      });
+
+      if (!response.ok) {
+        throw new Error(`Server responded with ${response.status}`);
       }
 
+      const result = await response.json();
+
+      if (result.success && result.detection_count > 0) {
+        this.addDetectionResult(result, captureTimestamp);
+      } else if (!result.success) {
+        console.error('Frame processing error:', result.error);
+      }
     } catch (error) {
-
-      console.error(
-        'Frame processing error:',
-        error
-      );
-
+      console.error('Error processing frame:', error);
     } finally {
-
       this.frameInFlight = false;
     }
   }
 
-  // ============================================================
-  // CAPTURE FRAME
-  // ============================================================
+  private addDetectionResult(result: any, timestamp: number): void {
+    const detectionResults = this.detectionResultsRef.nativeElement;
+    const videoPreview = this.videoPreviewRef.nativeElement;
 
-  private captureFrame(): Promise<Blob | null> {
+    const resultDiv = document.createElement('div');
+    resultDiv.style.cssText = `
+            background: #f8f9fa;
+            border: 2px solid #ff4444;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        `;
 
-    return new Promise(resolve => {
-
-      const video =
-        this.videoPreview?.nativeElement;
-
-      const canvas =
-        this.videoCanvas?.nativeElement;
-
-      if (!video || !canvas) {
-
-        resolve(null);
-
-        return;
-      }
-
-      canvas.width =
-        video.videoWidth;
-
-      canvas.height =
-        video.videoHeight;
-
-      const context =
-        canvas.getContext('2d');
-
-      if (!context) {
-
-        resolve(null);
-
-        return;
-      }
-
-      context.drawImage(
-        video,
-        0,
-        0,
-        canvas.width,
-        canvas.height
-      );
-
-      canvas.toBlob(
-        blob => resolve(blob),
-        'image/jpeg',
-        0.70
-      );
+    resultDiv.addEventListener('mouseenter', () => {
+      resultDiv.style.transform = 'translateY(-2px)';
+      resultDiv.style.boxShadow = '0 4px 12px rgba(255,68,68,0.2)';
     });
-  }
+    resultDiv.addEventListener('mouseleave', () => {
+      resultDiv.style.transform = 'translateY(0)';
+      resultDiv.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+    });
 
-  // ============================================================
-  // ADD DETECTION
-  // ============================================================
+    resultDiv.addEventListener('click', () => {
+      videoPreview.pause();
+      videoPreview.currentTime = timestamp;
+      videoPreview.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
 
-  private addDetection(
-    result: DetectionResult,
-    timestamp: number
-  ): void {
+    const timeInVideo = this.formatTime(timestamp);
+    const sliderWrapper = document.createElement('div');
 
-    if (
-      !result.original_image ||
-      !result.colored_image
-    ) {
-      return;
+    sliderWrapper.style.cssText = `
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 10px;
+            position: relative;
+        `;
+
+    const originalSrc = 'data:image/jpeg;base64,' + result.original_image;
+    const coloredSrc = 'data:image/jpeg;base64,' + result.colored_image;
+
+    resultDiv.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div style="color:#ff4444; font-weight:700; font-size:1.1rem;">
+                    ⚠️ ${result.detection_count} Polyp(s) Detected!
+                </div>
+                <div style="color:#666; font-size:0.9rem;">@ ${timeInVideo} (Click to pause & view)</div>
+            </div>
+        `;
+    resultDiv.appendChild(sliderWrapper);
+
+    new ComparisonSlider(sliderWrapper, originalSrc, coloredSrc, 90);
+
+    if (detectionResults.querySelector('.placeholder-message')) {
+      detectionResults.innerHTML = '';
     }
 
-    this.detections.unshift({
-
-      timestamp,
-
-      count:
-        result.detection_count,
-
-      originalImage:
-        `data:image/jpeg;base64,${result.original_image}`,
-
-      coloredImage:
-        `data:image/jpeg;base64,${result.colored_image}`
-    });
+    detectionResults.insertBefore(resultDiv, detectionResults.firstChild);
   }
 
-  // ============================================================
-  // JUMP TO DETECTION
-  // ============================================================
-
-  jumpToDetection(
-    detection: Detection
-  ): void {
-
-    const video =
-      this.videoPreview?.nativeElement;
-
-    if (!video) {
-      return;
-    }
-
-    video.pause();
-
-    video.currentTime =
-      detection.timestamp;
-
-    video.scrollIntoView({
-      behavior: 'smooth',
-      block: 'center'
-    });
+  private formatTime(seconds: number): string {
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+    return `${m}:${s.toString().padStart(2, '0')}`;
   }
 
-  // ============================================================
-  // FORMAT TIME
-  // ============================================================
-
-  formatTime(seconds: number): string {
-
-    const minutes =
-      Math.floor(seconds / 60);
-
-    const secs =
-      Math.floor(seconds % 60);
-
-    return `${minutes}:${secs
-      .toString()
-      .padStart(2, '0')}`;
-  }
-
-  // ============================================================
-  // CLEAR RESULTS
-  // ============================================================
-
-  clearResults(): void {
-
-    this.detections = [];
-  }
-
-  // ============================================================
-  // CHANGE VIDEO
-  // ============================================================
-
-  changeVideo(
-    input: HTMLInputElement
-  ): void {
-
-    this.stopProcessing();
-
-    input.value = '';
-
-    input.click();
-  }
-
-  // ============================================================
-  // DESTROY
-  // ============================================================
-
-  ngOnDestroy(): void {
-
-    this.stopProcessing();
-
-    if (
-      this.videoUrl &&
-      this.videoUrl.startsWith('blob:')
-    ) {
-
-      URL.revokeObjectURL(
-        this.videoUrl
-      );
-    }
+  clearAllResults(): void {
+    this.detectionResultsRef.nativeElement.innerHTML = `
+            <div class="placeholder-message" style="text-align:center; color:#666; margin-top:50px;">
+                <div style="font-size:2rem; margin-bottom:10px;">🤖</div>
+                <div>Upload a video to see real-time polyp detection results while it plays</div>
+            </div>
+        `;
   }
 }

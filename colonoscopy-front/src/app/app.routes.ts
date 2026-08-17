@@ -12,6 +12,8 @@ import { UploadVideoComponent }
 import { LiveStreamComponent }
   from './live-stream/live-stream.component';
 
+import { DashboardComponent } from './dashboard/dashboard.component';
+import { ReviewComponent } from './review.component/review.component';
 export const routes: Routes = [
 
   {
@@ -34,6 +36,15 @@ export const routes: Routes = [
     component: LiveStreamComponent
   },
 
+  {
+  path: 'dashboard',
+  component: DashboardComponent
+  },
+  {
+    path: 'review',
+    component: ReviewComponent
+  },
+  
   {
     path: '**',
     redirectTo: ''

@@ -1,7 +1,11 @@
+import atexit
 import base64
+import logging
 import os
 import tempfile
 import time
+import json
+from flask import Response
 
 import cv2
 import numpy as np
@@ -14,6 +18,9 @@ from services.model_service import model_service
 from services.process_manager import process_manager
 from services.video_service import convert_to_playable_mp4
 
+# Configure Logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 
@@ -28,11 +35,24 @@ CORS(
         }
     }
 )
+
 # Allow large video uploads (up to 1 GB)
 app.config['MAX_CONTENT_LENGTH'] = 1000 * 1024 * 1024
 
-# Temporary directory for converted videos
-TEMP_VIDEO_DIR = tempfile.mkdtemp()
+# Set up temporary directory for converted videos with auto-cleanup on exit
+temp_dir_obj = tempfile.TemporaryDirectory()
+TEMP_VIDEO_DIR = temp_dir_obj.name
+
+
+def cleanup_temp_dir():
+    try:
+        temp_dir_obj.cleanup()
+        logger.info("Temporary video directory cleaned up successfully.")
+    except Exception as e:
+        logger.error(f"Error during temp directory cleanup: {e}")
+
+
+atexit.register(cleanup_temp_dir)
 
 # Load AI model when backend starts
 model_service.load()
@@ -41,116 +61,66 @@ model_service.load()
 # =========================================================
 # IMAGE PROCESSING
 # =========================================================
-
 @app.route('/api/process-image', methods=['POST'])
 def process_image():
     session_id = None
 
     try:
         if 'image' not in request.files:
-            return jsonify({
-                'error': 'No image file provided'
-            }), 400
+            return jsonify({'error': 'No image file provided'}), 400
 
         file = request.files['image']
 
         if file.filename == '':
-            return jsonify({
-                'error': 'No file selected'
-            }), 400
+            return jsonify({'error': 'No file selected'}), 400
 
         # Create processing session
         session_id = process_manager.generate_session_id()
         process_manager.register(session_id, "image")
 
-        # Read image
+        # Read image from stream
         image_bytes = file.read()
-
-        image_array = np.frombuffer(
-            image_bytes,
-            np.uint8
-        )
-
-        image = cv2.imdecode(
-            image_array,
-            cv2.IMREAD_COLOR
-        )
+        image_array = np.frombuffer(image_bytes, np.uint8)
+        image = cv2.imdecode(image_array, cv2.IMREAD_COLOR)
 
         if image is None:
-            return jsonify({
-                'error': 'Invalid image file'
-            }), 400
+            return jsonify({'error': 'Invalid image file'}), 400
 
         # Run AI detection
         original_image, colored_image, boxes, mask = process_image2(
-            image,
-            session_id
+            image, session_id
         )
 
         if colored_image is None:
-            return jsonify({
-                'error': 'Failed to process image'
-            }), 500
+            return jsonify({'error': 'Failed to process image'}), 500
 
         # -------------------------------------------------
-        # ORIGINAL IMAGE
+        # ENCODE IMAGES TO BASE64 (BGR -> RGB FIX)
         # -------------------------------------------------
-
-        original_rgb = cv2.cvtColor(
-            original_image,
-            cv2.COLOR_BGR2RGB
-        )
+        original_rgb = cv2.cvtColor(original_image, cv2.COLOR_BGR2RGB)
+        colored_rgb = cv2.cvtColor(colored_image, cv2.COLOR_BGR2RGB)
 
         _, orig_buffer = cv2.imencode(
-            '.jpg',
-            original_rgb,
-            [cv2.IMWRITE_JPEG_QUALITY, 90]
+            '.jpg', original_rgb, [cv2.IMWRITE_JPEG_QUALITY, 90]
         )
-
-        original_base64 = base64.b64encode(
-            orig_buffer
-        ).decode('utf-8')
-
-        # -------------------------------------------------
-        # COLORED / DETECTION IMAGE
-        # -------------------------------------------------
-
-        colored_rgb = cv2.cvtColor(
-            colored_image,
-            cv2.COLOR_BGR2RGB
-        )
+        original_base64 = base64.b64encode(orig_buffer).decode('utf-8')
 
         _, colored_buffer = cv2.imencode(
-            '.jpg',
-            colored_rgb,
-            [cv2.IMWRITE_JPEG_QUALITY, 90]
+            '.jpg', colored_rgb, [cv2.IMWRITE_JPEG_QUALITY, 90]
         )
-
-        colored_base64 = base64.b64encode(
-            colored_buffer
-        ).decode('utf-8')
-
-        # -------------------------------------------------
-        # MASK
-        # -------------------------------------------------
+        colored_base64 = base64.b64encode(colored_buffer).decode('utf-8')
 
         mask_base64 = None
-
         if mask is not None:
+            mask_to_encode = cv2.cvtColor(mask, cv2.COLOR_BGR2RGB) if len(mask.shape) == 3 else mask
             _, mask_buffer = cv2.imencode(
-                '.jpg',
-                mask,
-                [cv2.IMWRITE_JPEG_QUALITY, 80]
+                '.jpg', mask_to_encode, [cv2.IMWRITE_JPEG_QUALITY, 80]
             )
-
-            mask_base64 = base64.b64encode(
-                mask_buffer
-            ).decode('utf-8')
+            mask_base64 = base64.b64encode(mask_buffer).decode('utf-8')
 
         # -------------------------------------------------
         # RESPONSE
         # -------------------------------------------------
-
         return jsonify({
             'success': True,
             'original_image': original_base64,
@@ -162,167 +132,79 @@ def process_image():
         })
 
     except Exception as e:
-        print(f"Error in API endpoint: {str(e)}")
-
-        return jsonify({
-            'error': f'Server error: {str(e)}'
-        }), 500
+        logger.error(f"Error in image processing endpoint: {str(e)}", exc_info=True)
+        return jsonify({'error': f'Server error: {str(e)}'}), 500
 
     finally:
         if session_id:
             process_manager.remove(session_id)
 
-
 # =========================================================
 # VIDEO CONVERSION
 # =========================================================
 
-# @app.route('/api/convert-video', methods=['POST'])
-# def convert_video_endpoint():
-#     """
-#     Convert uploaded video to a browser-playable MP4.
-
-#     The converted video is saved temporarily and returned
-#     through a streaming URL instead of being returned as
-#     base64 data.
-#     """
-
-#     try:
-#         if 'video' not in request.files:
-#             return jsonify({
-#                 'error': 'No video file provided'
-#             }), 400
-
-#         file = request.files['video']
-
-#         if file.filename == '':
-#             return jsonify({
-#                 'error': 'No file selected'
-#             }), 400
-
-#         # Convert video
-#         video_bytes = convert_to_playable_mp4(file)
-
-#         # Generate temporary filename
-#         temp_filename = (
-#             f"converted_"
-#             f"{int(time.time())}_"
-#             f"{os.urandom(4).hex()}.mp4"
-#         )
-
-#         temp_path = os.path.join(
-#             TEMP_VIDEO_DIR,
-#             temp_filename
-#         )
-
-#         # Save converted video
-#         with open(temp_path, 'wb') as f:
-#             f.write(video_bytes)
-
-#         return jsonify({
-#             'success': True,
-#             'stream_url': f'/api/stream-video/{temp_filename}'
-#         })
-
-#     except Exception as e:
-#         print(f"Error converting video: {str(e)}")
-
-#         return jsonify({
-#             'error': str(e)
-#         }), 500
-
 @app.route('/api/convert-video', methods=['POST'])
 def convert_video_endpoint():
-
-    print("========== CONVERT VIDEO START ==========")
+    logger.info("========== CONVERT VIDEO START ==========")
 
     try:
-
         if 'video' not in request.files:
-            print("ERROR: no video in request")
-            return jsonify({
-                'error': 'No video file provided'
-            }), 400
+            logger.error("Conversion failed: No video file in request.")
+            return jsonify({'error': 'No video file provided'}), 400
 
         file = request.files['video']
-
-        print("Received file:", file.filename)
+        logger.info(f"Received file: {file.filename}")
 
         if file.filename == '':
-            print("ERROR: empty filename")
-            return jsonify({
-                'error': 'No file selected'
-            }), 400
+            logger.error("Conversion failed: Empty filename.")
+            return jsonify({'error': 'No file selected'}), 400
 
-        print("Starting FFmpeg conversion...")
-
+        logger.info("Starting FFmpeg conversion...")
         video_bytes = convert_to_playable_mp4(file)
+        logger.info(f"FFmpeg conversion finished. Bytes produced: {len(video_bytes)}")
 
-        print(
-            "FFmpeg conversion finished.",
-            "Bytes:",
-            len(video_bytes)
-        )
+        temp_filename = f"converted_{int(time.time())}_{os.urandom(4).hex()}.mp4"
+        temp_path = os.path.join(TEMP_VIDEO_DIR, temp_filename)
 
-        temp_filename = (
-            f"converted_"
-            f"{int(time.time())}_"
-            f"{os.urandom(4).hex()}.mp4"
-        )
-
-        temp_path = os.path.join(
-            TEMP_VIDEO_DIR,
-            temp_filename
-        )
-
-        print("Saving:", temp_path)
-
+        logger.info(f"Saving converted video to: {temp_path}")
         with open(temp_path, 'wb') as f:
             f.write(video_bytes)
-
-        print("File saved successfully")
 
         response = {
             'success': True,
             'stream_url': f'/api/stream-video/{temp_filename}'
         }
 
-        print("Returning:", response)
-        print("========== CONVERT VIDEO END ==========")
-
+        logger.info("========== CONVERT VIDEO END ==========")
         return jsonify(response)
 
     except Exception as e:
+        logger.error(f"Conversion Error: {str(e)}", exc_info=True)
+        return jsonify({'error': str(e)}), 500
 
-        print("CONVERSION ERROR:", repr(e))
 
-        return jsonify({
-            'error': str(e)
-        }), 500
 # =========================================================
 # STREAM CONVERTED VIDEO
 # =========================================================
 
 @app.route('/api/stream-video/<filename>', methods=['GET'])
 def stream_video(filename):
-    """
-    Serve a temporarily converted MP4 video to Angular.
-    """
-
-    file_path = os.path.join(
-        TEMP_VIDEO_DIR,
-        filename
-    )
+    """Serve a temporarily converted MP4 video to the client."""
+    file_path = os.path.join(TEMP_VIDEO_DIR, filename)
 
     if not os.path.exists(file_path):
-        return jsonify({
-            'error': 'File not found or expired'
-        }), 404
+        return jsonify({'error': 'File not found or expired'}), 404
 
-    return send_file(
-        file_path,
-        mimetype='video/mp4'
-    )
+    try:
+        return send_file(
+            file_path,
+            mimetype='video/mp4',
+            as_attachment=False,
+            conditional=True  # Enables HTTP Range requests for video seeking
+        )
+    except Exception as e:
+        logger.error(f"Error streaming video file {filename}: {str(e)}")
+        return jsonify({'error': 'Failed to stream video file'}), 500
 
 
 # =========================================================
@@ -331,65 +213,24 @@ def stream_video(filename):
 
 @app.route('/api/cancel-process', methods=['POST'])
 def cancel_process():
-
     try:
-        session_id = None
-
-        if request.is_json:
-
-            data = request.get_json()
-
-            session_id = (
-                data.get('session_id')
-                if data
-                else None
-            )
-
-        else:
-
-            session_id = request.form.get(
-                'session_id'
-            )
-
-            if not session_id:
-
-                try:
-                    raw_data = request.get_data(
-                        as_text=True
-                    )
-
-                    import json
-
-                    data = json.loads(raw_data)
-
-                    session_id = data.get(
-                        'session_id'
-                    )
-
-                except Exception:
-                    pass
+        data = request.get_json(silent=True) or {}
+        session_id = data.get('session_id') or request.form.get('session_id')
 
         if not session_id:
-            return jsonify({
-                'error': 'No session ID provided'
-            }), 400
+            return jsonify({'error': 'No session ID provided'}), 400
 
         if process_manager.cancel(session_id):
-
             return jsonify({
                 'success': True,
                 'message': 'Process marked for cancellation'
             })
 
-        return jsonify({
-            'error': 'Process not found'
-        }), 404
+        return jsonify({'error': 'Process not found'}), 404
 
     except Exception as e:
-
-        return jsonify({
-            'error': f'Server error: {str(e)}'
-        }), 500
+        logger.error(f"Error canceling process: {str(e)}", exc_info=True)
+        return jsonify({'error': f'Server error: {str(e)}'}), 500
 
 
 # =========================================================
@@ -398,16 +239,11 @@ def cancel_process():
 
 @app.route('/api/active-processes', methods=['GET'])
 def get_active_processes():
-
     process_manager.cleanup_expired()
 
     return jsonify({
         'active_processes': process_manager.count(),
-        'processes': list(
-            process_manager
-            .get_active_processes()
-            .keys()
-        )
+        'processes': list(process_manager.get_active_processes().keys())
     })
 
 
@@ -417,7 +253,6 @@ def get_active_processes():
 
 @app.route('/api/health', methods=['GET'])
 def health_check():
-
     return jsonify({
         'status': 'healthy',
         'model_loaded': model_service.is_loaded(),
@@ -426,18 +261,130 @@ def health_check():
     })
 
 
+
+# =========================================================
+# VIDEO REVIEW ENDPOINTS
+# =========================================================
+
+@app.route('/api/review/start', methods=['POST'])
+def start_review():
+    try:
+        if 'video' not in request.files:
+            return jsonify({'error': 'No video file provided'}), 400
+
+        file = request.files['video']
+        if file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+
+        # Generate session ID for tracking
+        session_id = process_manager.generate_session_id()
+        process_manager.register(session_id, "video_review")
+
+        # Save temporary video file for processing
+        temp_filename = f"review_{session_id}_{int(time.time())}.mp4"
+        temp_path = os.path.join(TEMP_VIDEO_DIR, temp_filename)
+        file.save(temp_path)
+
+        return jsonify({
+            'success': True,
+            'session_id': session_id
+        })
+
+    except Exception as e:
+        logger.error(f"Error starting video review: {str(e)}", exc_info=True)
+        return jsonify({'error': f'Server error: {str(e)}'}), 500
+
+
+@app.route('/api/review/stream/<session_id>', methods=['GET'])
+def stream_review(session_id):
+    """Server-Sent Events (SSE) stream for emitting frame detection results."""
+    def generate():
+        # Clean up temporary video after streaming completes
+        matching_files = [
+            f for f in os.listdir(TEMP_VIDEO_DIR) if f.startswith(f"review_{session_id}_")
+        ]
+        video_path = os.path.join(TEMP_VIDEO_DIR, matching_files[0]) if matching_files else None
+
+        try:
+            if not video_path or not os.path.exists(video_path):
+                yield f"event: error\ndata: {json.dumps({'message': 'Video session not found'})}\n\n"
+                return
+
+            cap = cv2.VideoCapture(video_path)
+            frame_number = 0
+            fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+
+            while cap.isOpened():
+                if process_manager.is_cancelled(session_id):
+                    yield f"event: error\ndata: {json.dumps({'message': 'Processing cancelled'})}\n\n"
+                    break
+
+                ret, frame = cap.read()
+                if not ret:
+                    break
+
+                frame_number += 1
+                # Process 1 frame every second (adjust step as needed)
+                if frame_number % int(fps) != 0:
+                    continue
+
+                timestamp = frame_number / fps
+
+                # Process frame using AI model
+                orig_img, col_img, boxes, mask = process_image2(frame, session_id)
+
+                if col_img is None or len(boxes) == 0:
+                    continue  # Skip frames with no polyp detections
+
+                # Channel swap (BGR -> RGB fix) before encoding
+                orig_rgb = cv2.cvtColor(orig_img, cv2.COLOR_BGR2RGB)
+                col_rgb = cv2.cvtColor(col_img, cv2.COLOR_BGR2RGB)
+
+                _, orig_buf = cv2.imencode('.jpg', orig_rgb, [cv2.IMWRITE_JPEG_QUALITY, 85])
+                _, col_buf = cv2.imencode('.jpg', col_rgb, [cv2.IMWRITE_JPEG_QUALITY, 85])
+
+                mask_base64 = None
+                if mask is not None:
+                    mask_rgb = cv2.cvtColor(mask, cv2.COLOR_BGR2RGB) if len(mask.shape) == 3 else mask
+                    _, mask_buf = cv2.imencode('.jpg', mask_rgb, [cv2.IMWRITE_JPEG_QUALITY, 80])
+                    mask_base64 = base64.b64encode(mask_buf).decode('utf-8')
+
+                frame_payload = {
+                    'filename': f"frame_{frame_number}.jpg",
+                    'frame_number': frame_number,
+                    'timestamp': round(timestamp, 2),
+                    'original_image': base64.b64encode(orig_buf).decode('utf-8'),
+                    'colored_image': base64.b64encode(col_buf).decode('utf-8'),
+                    'mask_image': mask_base64,
+                    'detection_count': len(boxes),
+                    'detections': boxes
+                }
+
+                # Emit event to Angular EventSource
+                yield f"event: image\ndata: {json.dumps(frame_payload)}\n\n"
+
+            cap.release()
+            yield "event: done\ndata: {}\n\n"
+
+        except Exception as e:
+            logger.error(f"Error in review stream: {str(e)}", exc_info=True)
+            yield f"event: error\ndata: {json.dumps({'message': str(e)})}\n\n"
+
+        finally:
+            process_manager.remove(session_id)
+            if video_path and os.path.exists(video_path):
+                try:
+                    os.remove(video_path)
+                except OSError:
+                    pass
+
+    return Response(generate(), mimetype='text/event-stream')
 # =========================================================
 # START FLASK SERVER
 # =========================================================
 
 if __name__ == '__main__':
-
-    port = int(
-        os.environ.get(
-            'PORT',
-            5000
-        )
-    )
+    port = int(os.environ.get('PORT', 5000))
 
     app.run(
         host='0.0.0.0',

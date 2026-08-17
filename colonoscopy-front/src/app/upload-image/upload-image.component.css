@@ -1,316 +1,308 @@
-:host {
-  display: block;
+/* NOTE: the `body` rule below won't visually apply as a component style since
+   <body> lives outside this component's view. Copy it into your global
+   styles.css unchanged if you want the page background/font/color reset. */
+body {
+    background: #0a0f3a;
+    margin: 0;
+    font-family: 'Montserrat', Arial, sans-serif;
+    color: #fff;
 }
 
 .upload-header-container {
-  background: linear-gradient(90deg, #25306b, #3ec6e0);
-  border-radius: 0 0 18px 18px;
-  padding: 22px 0 16px;
-  min-height: 74px;
-  display: flex;
-  align-items: center;
-  margin-bottom: 28px;
+    background: linear-gradient(90deg, #25306b 0%, #3ec6e0 100%);
+    border-radius: 0 0 18px 18px;
+    padding: 22px 0 16px 0;
+    min-height: 74px;
+    display: flex;
+    align-items: center;
+    text-align: left;
+    margin-bottom: 28px;
 }
 
 .upload-header {
-  margin: 0;
-  font-size: 1.6rem;
-  font-weight: 800;
-  color: #fff;
-  padding-left: 48px;
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #fff;
+    text-align: left;
+    padding-left: 48px;
 }
 
 .upload-header span {
-  background: #fff;
-  color: #3ec6e0;
-  border-radius: 10px;
-  padding: 2px 10px;
-  margin-left: 8px;
+    background: #fff;
+    color: #3ec6e0;
+    border-radius: 10px;
+    padding: 2px 10px;
+    margin-left: 8px;
 }
 
 .upload-main {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 60px;
-  background: linear-gradient(90deg, #25306b, #3ec6e0);
-  border-radius: 20px;
-  padding: 54px 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 60px;
+    margin-top: 10px;
+    background: linear-gradient(90deg, #25306b 0%, #3ec6e0 100%);
+    border-radius: 20px;
+    padding: 54px 0;
 }
 
 .upload-card {
-  background: #3ec6e0;
-  border-radius: 16px;
-  box-shadow: 0 2px 20px rgba(8,15,58,.16);
-
-  width: 680px;
-  height: 540px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  border: 3px solid #fff;
-
-  position: relative;
-  overflow: hidden;
+    background: #3ec6e0;
+    border-radius: 16px;
+    box-shadow: 0 2px 20px rgba(8, 15, 58, 0.16);
+    width: 680px;
+    height: 540px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid #fff;
+    position: relative;
+    overflow: hidden;
 }
 
-.upload-btn,
-.process-btn {
-  background: #fff;
-  color: #25306b;
-  border: 2px solid #25306b;
-  border-radius: 24px;
-  padding: 16px 44px;
-
-  font-size: 1.25rem;
-  font-weight: 700;
-
-  cursor: pointer;
-
-  transition:
-    background .2s,
-    color .2s,
-    transform .2s;
+.upload-btn, .process-btn {
+    background: #fff;
+    color: #25306b;
+    border: 2px solid #25306b;
+    border-radius: 24px;
+    padding: 16px 44px;
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-top: 28px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, transform 0.2s;
+    box-shadow: 0 1.5px 7px rgba(8, 15, 58, 0.11);
 }
 
-.upload-btn:hover,
-.process-btn:hover {
-  background: #25306b;
-  color: #fff;
-  transform: scale(1.07);
+.upload-btn:hover, .process-btn:hover {
+    background: #25306b;
+    color: #fff;
+    transform: scale(1.07);
 }
 
-.preview-container {
-  width: 100%;
-  height: 100%;
-  position: relative;
+.upload-icon {
+    font-size: 3rem;
+    color: #25306b;
+    margin-bottom: 14px;
+}
+
+.upload-label, .process-label {
+    font-size: 1.13rem;
+    color: #25306b;
+    font-weight: 600;
+    margin-top: 14px;
 }
 
 .preview-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 16px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+}
+
+.preview-container {
+    width: 100%;
+    height: 100%;
+    display: none;
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
 }
 
 .preview-content {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-
-  background: rgba(62,198,224,.9);
-
-  padding: 15px 25px;
-  border-radius: 20px;
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    text-align: center;
+    background: rgba(62, 198, 224, 0.9);
+    padding: 15px 25px;
+    border-radius: 20px;
+    backdrop-filter: blur(5px);
 }
 
 .loading {
-  text-align: center;
-  color: #25306b;
+    display: none;
+    text-align: center;
+    color: #25306b;
 }
 
 .loading-spinner {
-  border: 4px solid #f3f3f3;
-  border-top: 4px solid #25306b;
-
-  border-radius: 50%;
-
-  width: 40px;
-  height: 40px;
-
-  animation: spin 1s linear infinite;
-
-  margin: 0 auto 10px;
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid #25306b;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 10px;
 }
 
 @keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
 }
 
-.result-card {
-  position: relative;
+.result-container {
+    display: none;
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
 }
 
-.placeholder-text {
-  color: #25306b;
-  font-size: 1.2rem;
-  font-weight: 600;
-  text-align: center;
+.result-card-content {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: stretch;
+    box-sizing: border-box;
 }
 
-.placeholder-text i {
-  font-size: 2rem;
-  display: block;
-  margin-bottom: 15px;
-}
-
-.comparison-container {
-  position: absolute;
-
-  top: 0;
-  left: 0;
-
-  width: 100%;
-  height: 100%;
-
-  overflow: hidden;
-
-  cursor: ew-resize;
-
-  user-select: none;
-}
-
-.comparison-image {
-  position: absolute;
-
-  top: 0;
-  left: 0;
-
-  width: 100%;
-  height: 100%;
-
-  object-fit: cover;
-
-  pointer-events: none;
-}
-
-.colored-wrapper {
-  position: absolute;
-
-  top: 0;
-  left: 0;
-
-  width: 100%;
-  height: 100%;
-}
-
-.divider {
-  position: absolute;
-
-  top: 0;
-  bottom: 0;
-
-  width: 2px;
-
-  background: white;
-
-  transform: translateX(-50%);
-
-  box-shadow:
-    0 0 6px rgba(0,0,0,.8);
-
-  pointer-events: none;
-}
-
-.detection-info {
-  width: 680px;
-  max-width: 100%;
-  margin: 18px auto 0;
-
-  color: #25306b;
-
-  font-weight: 600;
-
-  text-align: center;
-
-  background: rgba(62,198,224,.95);
-
-  border-radius: 0 0 16px 16px;
-
-  padding: 18px 20px;
-
-  box-sizing: border-box;
-}
-
-.detected {
-  color: #ff4444;
-  font-weight: 700;
-  margin-bottom: 5px;
-}
-
-.clear {
-  color: #00aa00;
-  font-weight: 700;
-  margin-bottom: 5px;
+.detection-info-outside {
+    width: 680px;
+    max-width: 100vw;
+    margin: 18px auto 0 auto;
+    color: #25306b;
+    font-weight: 600;
+    font-size: 1.1rem;
+    text-align: center;
+    background: rgba(62, 198, 224, 0.95);
+    border-radius: 0 0 16px 16px;
+    padding: 18px 20px 18px 20px;
+    box-sizing: border-box;
 }
 
 .error-message {
-  color: #ff4444;
-  background: #fff;
-  padding: 10px;
-  border-radius: 8px;
-  text-align: center;
-  font-weight: 600;
+    color: #ff4444;
+    background: #fff;
+    padding: 10px;
+    border-radius: 8px;
+    margin-top: 10px;
+    text-align: center;
+    font-weight: 600;
 }
 
 .back-btn {
-  background: #25306b;
-  color: #fff;
-
-  border: 2px solid #fff;
-  border-radius: 20px;
-
-  padding: 10px 20px;
-
-  cursor: pointer;
-
-  margin-top: 10px;
+    background: #25306b;
+    color: #fff;
+    border: 2px solid #fff;
+    border-radius: 20px;
+    padding: 10px 20px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 0;
+    transition: all 0.2s;
+    align-self: flex-start;
 }
 
-.site-footer {
-  background: linear-gradient(90deg,#25306b,#3ec6e0);
-  color: #fff;
-
-  text-align: center;
-
-  padding: 22px 0 16px;
-
-  min-height: 74px;
-
-  margin-top: 36px;
+.back-btn:hover {
+    background: #fff;
+    color: #25306b;
 }
 
-.footer-branding {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.placeholder-text {
+    color: #25306b;
+    font-size: 1.2rem;
+    font-weight: 600;
+    text-align: center;
 }
 
-.footer-logo-img {
-  width: 44px;
-  height: 44px;
-
-  object-fit: contain;
-
-  border-radius: 50%;
-
-  background: #fff;
-
-  margin-right: 12px;
+.footer-icon {
+    width: 28px !important;
+    height: 28px !important;
+    padding: 5px !important;
 }
 
-.footer-title {
-  font-weight: 800;
-  font-size: 1.22rem;
+.process-btn {
+    background: #fff;
+    color: #25306b;
+    border: 2px solid #25306b;
+    border-radius: 24px;
+    padding: 16px 44px;
+    font-size: 1.25rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, transform 0.2s;
+    box-shadow: 0 1.5px 7px rgba(8, 15, 58, 0.11);
+    margin: 0;
 }
 
-.footer-bottom {
-  margin-top: 8px;
+.process-btn:hover {
+    background: #25306b;
+    color: #fff;
+    transform: scale(1.07);
 }
 
-@media (max-width: 1000px) {
+#resultCard {
+    position: relative;
+    width: 680px;
+    height: 540px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
 
-  .upload-main {
-    flex-direction: column;
-  }
+/* ---- Minimalist comparison slider line ---- */
+.cs-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 16px;
+    user-select: none;
+    touch-action: none;
+    cursor: ew-resize;
+}
 
-  .upload-card {
-    width: 90vw;
-    max-width: 680px;
-  }
+.cs-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+}
 
+.cs-colored-wrapper {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    clip-path: inset(0 50% 0 0);
+}
+
+.cs-colored-wrapper .cs-image {
+    position: absolute;
+}
+
+.cs-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    background: #ffffff;
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.8);
+    transform: translateX(-50%);
+    pointer-events: none;
 }

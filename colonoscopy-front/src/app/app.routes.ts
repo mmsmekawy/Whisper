@@ -18,7 +18,7 @@ export const routes: Routes = [
 
   {
     path: '',
-    component: HomeComponent
+    component: DashboardComponent
   },
 
   {
@@ -36,10 +36,7 @@ export const routes: Routes = [
     component: LiveStreamComponent
   },
 
-  {
-  path: 'dashboard',
-  component: DashboardComponent
-  },
+  
   {
     path: 'review',
     component: ReviewComponent

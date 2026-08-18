@@ -7,20 +7,23 @@ import {
   OnDestroy, 
   NgZone, 
   ChangeDetectorRef,
-  AfterViewChecked,
+  AfterViewInit,
   ViewEncapsulation 
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 
 // ==========================================
-// Comparison Slider Class Definition (File 2 Style)
+// Comparison Slider Class Definition 
 // ==========================================
 export class ComparisonSlider {
   private container: HTMLElement;
   private coloredWrapper!: HTMLDivElement;
   private divider!: HTMLDivElement;
   private isDragging = false;
+  private originalImg!: HTMLImageElement;
+  private coloredImg!: HTMLImageElement;
 
   constructor(
     container: HTMLElement, 
@@ -29,25 +32,25 @@ export class ComparisonSlider {
     startPercent: number = 90
   ) {
     this.container = container;
-    this.container.innerHTML = ''; // Clear container
+    this.container.innerHTML = '';
     this.container.classList.add('cs-container');
 
     // Base Layer: Original Image
-    const originalImg = document.createElement('img');
-    originalImg.src = originalSrc;
-    originalImg.className = 'cs-image cs-original';
-    originalImg.alt = 'Original frame';
+    this.originalImg = document.createElement('img');
+    this.originalImg.className = 'cs-image cs-original';
+    this.originalImg.alt = 'Original frame';
+    this.originalImg.decoding = 'async';
 
     // Top Layer: AI Detection (Colored) Image
     this.coloredWrapper = document.createElement('div');
     this.coloredWrapper.className = 'cs-colored-wrapper';
 
-    const coloredImg = document.createElement('img');
-    coloredImg.src = coloredSrc;
-    coloredImg.className = 'cs-image cs-colored';
-    coloredImg.alt = 'AI Detection frame';
+    this.coloredImg = document.createElement('img');
+    this.coloredImg.className = 'cs-image cs-colored';
+    this.coloredImg.alt = 'AI Detection frame';
+    this.coloredImg.decoding = 'async';
 
-    this.coloredWrapper.appendChild(coloredImg);
+    this.coloredWrapper.appendChild(this.coloredImg);
 
     // Divider Line
     this.divider = document.createElement('div');
@@ -62,18 +65,23 @@ export class ComparisonSlider {
     labelAI.className = 'cs-label cs-label-right';
     labelAI.textContent = 'AI Detection';
 
-    // Append all DOM elements
-    this.container.appendChild(originalImg);
+    // Append structure first (shows dark background immediately)
+    this.container.appendChild(this.originalImg);
     this.container.appendChild(this.coloredWrapper);
     this.container.appendChild(this.divider);
     this.container.appendChild(labelOriginal);
     this.container.appendChild(labelAI);
 
-    // Set initial position after image load or immediately if cached
-    if (originalImg.complete) {
-      this.setPosition(startPercent);
+    // Set sources after structure is in the DOM
+    this.originalImg.src = originalSrc;
+    this.coloredImg.src = coloredSrc;
+
+    const applyPosition = () => this.setPosition(startPercent);
+
+    if (this.originalImg.complete) {
+      applyPosition();
     } else {
-      originalImg.onload = () => this.setPosition(startPercent);
+      this.originalImg.onload = applyPosition;
     }
 
     this.initEvents();
@@ -95,7 +103,6 @@ export class ComparisonSlider {
       this.isDragging = false;
     };
 
-    // Attach interaction listeners to the full container area
     this.container.addEventListener('mousedown', onStart);
     this.container.addEventListener('touchstart', onStart, { passive: false });
 
@@ -125,12 +132,8 @@ export class ComparisonSlider {
   }
 
   public update(originalSrc: string, coloredSrc: string): void {
-    const originalImg = this.container.querySelector('.cs-original') as HTMLImageElement;
-    const coloredImg = this.container.querySelector('.cs-colored') as HTMLImageElement;
-
-    if (originalImg) originalImg.src = originalSrc;
-    if (coloredImg) coloredImg.src = coloredSrc;
-
+    if (this.originalImg) this.originalImg.src = originalSrc;
+    if (this.coloredImg) this.coloredImg.src = coloredSrc;
     this.setPosition(90);
   }
 
@@ -167,7 +170,7 @@ declare global {
   styleUrls: ['./review.component.css'],
   encapsulation: ViewEncapsulation.None
 })
-export class ReviewComponent implements OnDestroy, AfterViewChecked {
+export class ReviewComponent implements OnDestroy, AfterViewInit {
 
   @ViewChild('videoFileInput') videoFileInputRef!: ElementRef<HTMLInputElement>;
   @ViewChildren('sliderContainer') sliderContainers!: QueryList<ElementRef<HTMLDivElement>>;
@@ -181,12 +184,18 @@ export class ReviewComponent implements OnDestroy, AfterViewChecked {
 
   private eventSource?: EventSource;
   private sliderInstances = new Map<number, ComparisonSlider>();
+  private sliderSub?: Subscription;
 
   folderName = '';
   saveError = '';
   savedTrueCount = 0;
   savedFalseCount = 0;
+  isSaving = false;
   supportsFileSystemAccess = typeof window !== 'undefined' && !!window.showDirectoryPicker;
+
+  // ---------- Pagination ----------
+  readonly pageSize = 20;
+  currentPage = 1;
 
   constructor(private ngZone: NgZone, private cdr: ChangeDetectorRef) {}
 
@@ -194,8 +203,46 @@ export class ReviewComponent implements OnDestroy, AfterViewChecked {
     return this.images.filter(img => img.decision !== null).length;
   }
 
-  ngAfterViewChecked(): void {
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.images.length / this.pageSize));
+  }
+
+  get paginatedImages(): ReviewFrame[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.images.slice(start, start + this.pageSize);
+  }
+
+  get canGoPrev(): boolean {
+    return this.currentPage > 1;
+  }
+
+  get canGoNext(): boolean {
+    return this.currentPage < this.totalPages;
+  }
+
+  get isLastPage(): boolean {
+    return this.currentPage === this.totalPages;
+  }
+
+  ngAfterViewInit(): void {
+    this.sliderSub = this.sliderContainers.changes.subscribe(() => {
+      this.initPendingSliders();
+    });
     this.initPendingSliders();
+  }
+
+  prevPage(): void {
+    if (!this.canGoPrev) return;
+    this.clearSliders();
+    this.currentPage--;
+    this.cdr.detectChanges();
+  }
+
+  nextPage(): void {
+    if (!this.canGoNext) return;
+    this.clearSliders();
+    this.currentPage++;
+    this.cdr.detectChanges();
   }
 
   private initPendingSliders(): void {
@@ -210,7 +257,6 @@ export class ReviewComponent implements OnDestroy, AfterViewChecked {
         if (frame) {
           const originalSrc = this.imageSrc(frame.original_image);
           const coloredSrc = this.imageSrc(frame.colored_image);
-          // Instantiated with File 2 slider defaults (starts at 90%)
           const slider = new ComparisonSlider(el, originalSrc, coloredSrc, 90);
           this.sliderInstances.set(frameNumber, slider);
         }
@@ -246,6 +292,8 @@ export class ReviewComponent implements OnDestroy, AfterViewChecked {
     this.savedFalseCount = 0;
     this.folderName = '';
     this.saveError = '';
+    this.isSaving = false;
+    this.currentPage = 1;
 
     this.closeStream();
 
@@ -282,29 +330,33 @@ export class ReviewComponent implements OnDestroy, AfterViewChecked {
     this.eventSource = es;
 
     es.addEventListener('image', (event: MessageEvent) => {
-  this.ngZone.run(() => {
-    const data = JSON.parse(event.data);
+      this.ngZone.run(() => {
+        const data = JSON.parse(event.data);
 
-    console.log('FRAME:', data.frame_number);
-    console.log('Original length:', data.original_image?.length);
-    console.log('Colored length:', data.colored_image?.length);
-    console.log('Same image:', data.original_image === data.colored_image);
-    console.log('Detections:', data.detections);
+        console.log('FRAME:', data.frame_number);
+        console.log('Original length:', data.original_image?.length);
+        console.log('Colored length:', data.colored_image?.length);
+        console.log('Same image:', data.original_image === data.colored_image);
+        console.log('Detections:', data.detections);
 
-    const frame: ReviewFrame = {
-      ...data,
-      decision: null
-    };
+        const frame: ReviewFrame = {
+          ...data,
+          decision: null
+        };
 
-    this.images.push(frame);
+        this.images.push(frame);
 
-    if (this.state === 'processing') {
-      this.state = 'reviewing';
-    }
+        if (this.currentPage > this.totalPages) {
+          this.currentPage = this.totalPages;
+        }
 
-    this.cdr.markForCheck();
-  });
-});
+        if (this.state === 'processing') {
+          this.state = 'reviewing';
+        }
+
+        this.cdr.markForCheck();
+      });
+    });
 
     es.addEventListener('done', () => {
       this.ngZone.run(() => {
@@ -379,6 +431,8 @@ export class ReviewComponent implements OnDestroy, AfterViewChecked {
   async chooseFolderAndSave(): Promise<void> {
     this.saveError = '';
 
+    if (this.isSaving) return;
+
     if (!this.supportsFileSystemAccess) {
       this.saveError = 'Your browser does not support choosing a save folder. Please use Chrome or Edge.';
       return;
@@ -389,9 +443,13 @@ export class ReviewComponent implements OnDestroy, AfterViewChecked {
       return;
     }
 
+    this.isSaving = true;
+
     try {
-      const baseDirHandle = await window.showDirectoryPicker!();
-      const resultsDirHandle = await baseDirHandle.getDirectoryHandle(
+      // Pick parent (e.g. Desktop). Named folder is created directly inside it.
+      const parentDirHandle = await window.showDirectoryPicker!();
+
+      const resultsDirHandle = await parentDirHandle.getDirectoryHandle(
         this.folderName.trim(),
         { create: true }
       );
@@ -421,14 +479,27 @@ export class ReviewComponent implements OnDestroy, AfterViewChecked {
         }
       }
 
-      this.savedTrueCount = trueCount;
-      this.savedFalseCount = falseCount;
-      this.state = 'done';
+      // File System Access API runs outside Angular zone — force UI update
+      this.ngZone.run(() => {
+        this.savedTrueCount = trueCount;
+        this.savedFalseCount = falseCount;
+        this.state = 'done';
+        this.isSaving = false;
+        this.cdr.detectChanges();
+      });
 
     } catch (err: any) {
-      if (err?.name === 'AbortError') return;
-      console.error('Error saving reviewed images:', err);
-      this.saveError = err.message || 'Failed to save images to the selected folder.';
+      this.ngZone.run(() => {
+        this.isSaving = false;
+        if (err?.name === 'AbortError') {
+          // User cancelled the picker — stay on saving screen
+          this.cdr.detectChanges();
+          return;
+        }
+        console.error('Error saving reviewed images:', err);
+        this.saveError = err.message || 'Failed to save images to the selected folder.';
+        this.cdr.detectChanges();
+      });
     }
   }
 
@@ -457,9 +528,12 @@ export class ReviewComponent implements OnDestroy, AfterViewChecked {
     this.error = '';
     this.saveError = '';
     this.folderName = '';
+    this.isSaving = false;
+    this.currentPage = 1;
   }
 
   ngOnDestroy(): void {
+    this.sliderSub?.unsubscribe();
     this.closeStream();
     this.clearSliders();
   }

@@ -1,451 +1,67 @@
-<div class="dashboard">
+<div
+  class="dashboard"
+  [class.dark]="isDarkMode"
+  (mousemove)="onMouseMove($event)"
+  (mouseleave)="onMouseLeave()"
+>
 
-  <!-- Sidebar -->
-  <aside class="sidebar">
+  <div
+    class="mouse-glow"
+    [style.left.px]="mouseX"
+    [style.top.px]="mouseY"
+    [class.visible]="glowVisible"
+  ></div>
 
-    <div class="brand">
-      <div class="brand-icon">E</div>
-
-      <div>
-        <h2>EndoSight</h2>
-        <span>AI Endoscopy</span>
-      </div>
+  <header class="header">
+    <div class="header-brand">
+      <img class="logo" src="assets/images/logo.png" alt="EndoSight Logo">
+      <h1 class="title">EndoSight</h1>
     </div>
 
-    <nav class="navigation">
+    <button
+      class="theme-toggle"
+      type="button"
+      (click)="toggleDarkMode()"
+      [attr.aria-label]="isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'"
+    >
+      {{ isDarkMode ? '☀️' : '🌙' }}
+    </button>
+  </header>
 
-      <button class="nav-item active">
-        <span class="icon">⌂</span>
-        <span>Dashboard</span>
-      </button>
+  <section class="actions">
 
-      <button
-        class="nav-item"
-        (click)="goToUploadVideo()"
-      >
-        <span class="icon">▶</span>
-        <span>Upload Video</span>
-      </button>
-
-      <button
-        class="nav-item"
-        (click)="goToUploadImage()"
-      >
-        <span class="icon">▣</span>
-        <span>Upload Image</span>
-      </button>
-
-      <button
-        class="nav-item"
-        (click)="goToLiveStream()"
-      >
-        <span class="icon">◉</span>
-        <span>Live Stream</span>
-      </button>
-
-      <button
-        class="nav-item"
-        (click)="goToReview()"
-      >
-        <span class="icon">✓</span>
-        <span>Review Results</span>
-        <span class="badge">12</span>
-      </button>
-
-    </nav>
-
-    <div class="sidebar-bottom">
-
-      <button class="nav-item">
-        <span class="icon">⚙</span>
-        <span>Settings</span>
-      </button>
-
-      <button class="nav-item logout">
-        <span class="icon">↪</span>
-        <span>Logout</span>
-      </button>
-
-    </div>
-
-  </aside>
-
-
-  <!-- Main Content -->
-  <main class="main-content">
-
-    <!-- Header -->
-    <header class="top-header">
-
-      <div>
-        <h1>Dashboard</h1>
-        <p>Welcome back, Doctor</p>
+    <button class="action-card" (click)="goToUploadVideo()">
+      <div class="card-icon">▶</div>
+      <div class="card-text">
+        <strong>Analyze Video</strong>
+        <span>Upload an endoscopy video</span>
       </div>
+    </button>
 
-      <div class="doctor-info">
-
-        <div class="doctor-avatar">
-          DR
-        </div>
-
-        <div>
-          <strong>Doctor</strong>
-          <span>Endoscopy Specialist</span>
-        </div>
-
+    <button class="action-card" (click)="goToUploadImage()">
+      <div class="card-icon">▣</div>
+      <div class="card-text">
+        <strong>Analyze Image</strong>
+        <span>Upload an endoscopy image</span>
       </div>
+    </button>
 
-    </header>
-
-
-    <!-- Quick Actions -->
-    <section class="quick-actions">
-
-      <button
-        class="primary-action"
-        (click)="goToUploadVideo()"
-      >
-        <span class="action-icon">▶</span>
-
-        <div>
-          <strong>Analyze Video</strong>
-          <small>Upload an endoscopy video</small>
-        </div>
-
-        <span class="arrow">→</span>
-      </button>
-
-
-      <button
-        class="secondary-action"
-        (click)="goToUploadImage()"
-      >
-        <span class="action-icon">▣</span>
-
-        <div>
-          <strong>Analyze Image</strong>
-          <small>Upload an endoscopy image</small>
-        </div>
-
-        <span class="arrow">→</span>
-      </button>
-
-
-      <button
-        class="secondary-action"
-        (click)="goToLiveStream()"
-      >
-        <span class="action-icon">◉</span>
-
-        <div>
-          <strong>Live Stream</strong>
-          <small>Start real-time analysis</small>
-        </div>
-
-        <span class="arrow">→</span>
-      </button>
-
-    </section>
-
-
-    <!-- Statistics -->
-    <section class="statistics">
-
-      <div class="stat-card">
-
-        <div class="stat-icon blue">
-          ▶
-        </div>
-
-        <div>
-          <span>Total Procedures</span>
-          <strong>128</strong>
-          <small>+12% this month</small>
-        </div>
-
+    <button class="action-card" (click)="goToLiveStream()">
+      <div class="card-icon">◉</div>
+      <div class="card-text">
+        <strong>Live Stream</strong>
+        <span>Start real-time analysis</span>
       </div>
+    </button>
 
-
-      <div class="stat-card">
-
-        <div class="stat-icon orange">
-          ◉
-        </div>
-
-        <div>
-          <span>Images Analyzed</span>
-          <strong>2,486</strong>
-          <small>+18% this month</small>
-        </div>
-
+    <button class="action-card" (click)="goToReview()">
+      <div class="card-icon">✓</div>
+      <div class="card-text">
+        <strong>Review Results</strong>
+        <span>Review AI detections</span>
       </div>
+    </button>
 
-
-      <div class="stat-card">
-
-        <div class="stat-icon green">
-          ✓
-        </div>
-
-        <div>
-          <span>Reviewed</span>
-          <strong>2,120</strong>
-          <small>85% completed</small>
-        </div>
-
-      </div>
-
-
-      <div class="stat-card">
-
-        <div class="stat-icon red">
-          !
-        </div>
-
-        <div>
-          <span>Pending Review</span>
-          <strong>366</strong>
-          <small>Need your attention</small>
-        </div>
-
-      </div>
-
-    </section>
-
-
-    <!-- Main Grid -->
-    <section class="content-grid">
-
-
-      <!-- Recent Procedures -->
-      <div class="panel procedures-panel">
-
-        <div class="panel-header">
-
-          <div>
-            <h2>Recent Procedures</h2>
-            <p>Your latest AI analyses</p>
-          </div>
-
-          <button class="view-all">
-            View All
-          </button>
-
-        </div>
-
-
-        <div class="procedure-list">
-
-          <div class="procedure">
-
-            <div class="procedure-icon video">
-              ▶
-            </div>
-
-            <div class="procedure-info">
-
-              <strong>Colonoscopy #1024</strong>
-
-              <span>
-                Today · 10:32 AM
-              </span>
-
-            </div>
-
-            <div class="procedure-result success">
-              No findings
-            </div>
-
-          </div>
-
-
-          <div class="procedure">
-
-            <div class="procedure-icon video">
-              ▶
-            </div>
-
-            <div class="procedure-info">
-
-              <strong>Colonoscopy #1023</strong>
-
-              <span>
-                Today · 09:15 AM
-              </span>
-
-            </div>
-
-            <div class="procedure-result warning">
-              2 polyps
-            </div>
-
-          </div>
-
-
-          <div class="procedure">
-
-            <div class="procedure-icon video">
-              ▶
-            </div>
-
-            <div class="procedure-info">
-
-              <strong>Colonoscopy #1022</strong>
-
-              <span>
-                Yesterday · 04:20 PM
-              </span>
-
-            </div>
-
-            <div class="procedure-result warning">
-              1 polyp
-            </div>
-
-          </div>
-
-
-          <div class="procedure">
-
-            <div class="procedure-icon video">
-              ▶
-            </div>
-
-            <div class="procedure-info">
-
-              <strong>Colonoscopy #1021</strong>
-
-              <span>
-                Yesterday · 02:45 PM
-              </span>
-
-            </div>
-
-            <div class="procedure-result success">
-              No findings
-            </div>
-
-          </div>
-
-        </div>
-
-      </div>
-
-
-      <!-- Review Queue -->
-      <div class="panel review-panel">
-
-        <div class="panel-header">
-
-          <div>
-            <h2>Review Queue</h2>
-            <p>Images waiting for review</p>
-          </div>
-
-          <span class="review-count">
-            12
-          </span>
-
-        </div>
-
-
-        <div class="review-content">
-
-          <div class="review-stat">
-            <strong>12</strong>
-            <span>Images pending</span>
-          </div>
-
-
-          <div class="progress-container">
-
-            <div class="progress-header">
-              <span>Review progress</span>
-              <span>76%</span>
-            </div>
-
-            <div class="progress-bar">
-              <div class="progress-value"></div>
-            </div>
-
-          </div>
-
-
-          <button
-            class="review-button"
-            (click)="goToReview()"
-          >
-            Review Images
-            <span>→</span>
-          </button>
-
-        </div>
-
-      </div>
-
-    </section>
-
-
-    <!-- AI Overview -->
-    <section class="panel ai-overview">
-
-      <div class="panel-header">
-
-        <div>
-          <h2>AI Detection Overview</h2>
-          <p>Detection results from recent procedures</p>
-        </div>
-
-      </div>
-
-
-      <div class="ai-stats">
-
-        <div class="ai-stat">
-
-          <div class="ai-number">
-            87
-          </div>
-
-          <div>
-            <strong>Polyps Detected</strong>
-            <span>Across all procedures</span>
-          </div>
-
-        </div>
-
-
-        <div class="ai-stat">
-
-          <div class="ai-number">
-            91%
-          </div>
-
-          <div>
-            <strong>Average Confidence</strong>
-            <span>AI detection confidence</span>
-          </div>
-
-        </div>
-
-
-        <div class="ai-stat">
-
-          <div class="ai-number">
-            2,120
-          </div>
-
-          <div>
-            <strong>Doctor Reviewed</strong>
-            <span>Validated images</span>
-          </div>
-
-        </div>
-
-      </div>
-
-    </section>
-
-  </main>
+  </section>
 
 </div>

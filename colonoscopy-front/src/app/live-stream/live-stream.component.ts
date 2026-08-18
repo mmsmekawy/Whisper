@@ -41,7 +41,7 @@ export class LiveStreamComponent implements AfterViewInit, OnDestroy {
   private fileSaveHandle: any = null; // FileSystemFileHandle when the browser supports choosing a save location
   private readonly supportsSavePicker = 'showSaveFilePicker' in window;
 
-  private readonly API_BASE = 'http://localhost:5000';
+  private readonly API_BASE = 'http://localhost:8000';
 
   private readonly beforeUnloadHandler = () => {
     if (this.isRecording && this.mediaRecorder) {

@@ -58,6 +58,33 @@ atexit.register(cleanup_temp_dir)
 model_service.load()
 
 
+def draw_bounding_boxes_only(original_image: np.ndarray, boxes: list) -> np.ndarray:
+    """
+    Draws green bounding boxes on a clean copy of the original frame
+    without applying any overlay mask fill.
+
+    `boxes` (as produced by services.image_service.process_image2) are dicts
+    shaped like: {"x": int, "y": int, "width": int, "height": int, "area": int}
+    We also accept "w"/"h" and tuple/list (x1, y1, x2, y2) forms for
+    robustness against other callers/formats.
+    """
+    bbox_img = original_image.copy()
+    for box in boxes:
+        if isinstance(box, dict):
+            x = int(box.get('x', 0))
+            y = int(box.get('y', 0))
+            # Support both key naming conventions ("width"/"height" from
+            # process_image2, or "w"/"h" from other producers).
+            w = int(box.get('width', box.get('w', 0)))
+            h = int(box.get('height', box.get('h', 0)))
+            cv2.rectangle(bbox_img, (x, y), (x + w, y + h), (0, 255, 0), 2)
+        elif isinstance(box, (list, tuple)) and len(box) >= 4:
+            x1, y1, x2, y2 = map(int, box[:4])
+            cv2.rectangle(bbox_img, (x1, y1), (x2, y2), (0, 255, 0), 2)
+
+    return bbox_img
+
+
 # =========================================================
 # IMAGE PROCESSING
 # =========================================================
@@ -94,16 +121,25 @@ def process_image():
         if colored_image is None:
             return jsonify({'error': 'Failed to process image'}), 500
 
+        # Draw green bounding boxes only (without blue fill mask)
+        bbox_image = draw_bounding_boxes_only(original_image, boxes)
+
         # -------------------------------------------------
         # ENCODE IMAGES TO BASE64 (BGR -> RGB FIX)
         # -------------------------------------------------
         original_rgb = cv2.cvtColor(original_image, cv2.COLOR_BGR2RGB)
+        bbox_rgb = cv2.cvtColor(bbox_image, cv2.COLOR_BGR2RGB)
         colored_rgb = cv2.cvtColor(colored_image, cv2.COLOR_BGR2RGB)
 
         _, orig_buffer = cv2.imencode(
             '.jpg', original_rgb, [cv2.IMWRITE_JPEG_QUALITY, 90]
         )
         original_base64 = base64.b64encode(orig_buffer).decode('utf-8')
+
+        _, bbox_buffer = cv2.imencode(
+            '.jpg', bbox_rgb, [cv2.IMWRITE_JPEG_QUALITY, 90]
+        )
+        bbox_base64 = base64.b64encode(bbox_buffer).decode('utf-8')
 
         _, colored_buffer = cv2.imencode(
             '.jpg', colored_rgb, [cv2.IMWRITE_JPEG_QUALITY, 90]
@@ -124,6 +160,7 @@ def process_image():
         return jsonify({
             'success': True,
             'original_image': original_base64,
+            'bbox_image': bbox_base64,
             'colored_image': colored_base64,
             'mask_image': mask_base64,
             'detections': boxes,
@@ -261,7 +298,6 @@ def health_check():
     })
 
 
-
 # =========================================================
 # VIDEO REVIEW ENDPOINTS
 # =========================================================
@@ -336,11 +372,16 @@ def stream_review(session_id):
                 if col_img is None or len(boxes) == 0:
                     continue  # Skip frames with no polyp detections
 
+                # Generate bbox-only frame (green box, no blue overlay fill)
+                bbox_img = draw_bounding_boxes_only(orig_img, boxes)
+
                 # Channel swap (BGR -> RGB fix) before encoding
                 orig_rgb = cv2.cvtColor(orig_img, cv2.COLOR_BGR2RGB)
+                bbox_rgb = cv2.cvtColor(bbox_img, cv2.COLOR_BGR2RGB)
                 col_rgb = cv2.cvtColor(col_img, cv2.COLOR_BGR2RGB)
 
                 _, orig_buf = cv2.imencode('.jpg', orig_rgb, [cv2.IMWRITE_JPEG_QUALITY, 85])
+                _, bbox_buf = cv2.imencode('.jpg', bbox_rgb, [cv2.IMWRITE_JPEG_QUALITY, 85])
                 _, col_buf = cv2.imencode('.jpg', col_rgb, [cv2.IMWRITE_JPEG_QUALITY, 85])
 
                 mask_base64 = None
@@ -354,6 +395,7 @@ def stream_review(session_id):
                     'frame_number': frame_number,
                     'timestamp': round(timestamp, 2),
                     'original_image': base64.b64encode(orig_buf).decode('utf-8'),
+                    'bbox_image': base64.b64encode(bbox_buf).decode('utf-8'),
                     'colored_image': base64.b64encode(col_buf).decode('utf-8'),
                     'mask_image': mask_base64,
                     'detection_count': len(boxes),
@@ -379,6 +421,8 @@ def stream_review(session_id):
                     pass
 
     return Response(generate(), mimetype='text/event-stream')
+
+
 # =========================================================
 # START FLASK SERVER
 # =========================================================

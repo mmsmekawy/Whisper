@@ -384,3 +384,23 @@
 .cs-label-right {
   right: 4px;
 }
+/* ---------- Blue overlay toggle ---------- */
+
+.overlay-toggle {
+  margin-top: 10px;
+  display: flex;
+  justify-content: center;
+}
+
+.toggle-btn {
+  font-size: 13px;
+  padding: 6px 14px;
+  min-width: 160px;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.toggle-btn.active {
+  background: #3b82f6;
+  color: white;
+  border-color: #3b82f6;
+}

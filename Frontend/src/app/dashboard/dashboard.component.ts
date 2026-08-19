@@ -1,5 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { ThemeService } from '../services/theme.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -8,39 +9,12 @@ import { Router } from '@angular/router';
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css'
 })
-export class DashboardComponent implements OnInit {
-
-  isDarkMode = false;
-  mouseX = 0;
-  mouseY = 0;
-  glowVisible = false;
-
-  constructor(private router: Router) {}
-
-  ngOnInit(): void {
-    const saved = localStorage.getItem('endosight-theme');
-    if (saved === 'dark') {
-      this.isDarkMode = true;
-    } else if (saved === 'light') {
-      this.isDarkMode = false;
-    } else {
-      this.isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    }
-  }
+export class DashboardComponent {
+  private router = inject(Router);
+  protected themeService = inject(ThemeService);
 
   toggleDarkMode(): void {
-    this.isDarkMode = !this.isDarkMode;
-    localStorage.setItem('endosight-theme', this.isDarkMode ? 'dark' : 'light');
-  }
-
-  onMouseMove(event: MouseEvent): void {
-    this.mouseX = event.clientX;
-    this.mouseY = event.clientY;
-    this.glowVisible = true;
-  }
-
-  onMouseLeave(): void {
-    this.glowVisible = false;
+    this.themeService.toggleTheme();
   }
 
   goToUploadVideo(): void {

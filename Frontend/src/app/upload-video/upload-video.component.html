@@ -1,3 +1,4 @@
+<div class="page-wrapper">
 <div class="upload-header-container">
     <div class="upload-header">Lets Check Your <span>Video</span></div>
 </div>
@@ -8,10 +9,8 @@
         <div class="video-upload-section" id="leftSection">
             <input type="file" #videoFileInput class="file-input" accept="video/*" style="display:none;">
             <video #videoPreview class="video-preview" controls playsinline muted style="display:none;"></video>
-            <div #convertingContainer
-                style="display:none; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#080f3a;">
-                <div class="loading-spinner"
-                    style="width:40px;height:40px;border:4px solid #f3f3f3;border-top:4px solid #3191c6;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:16px;"></div>
+            <div #convertingContainer class="converting-container">
+                <div class="loading-spinner"></div>
                 <div>Preparing video for playback...</div>
             </div>
             <button class="upload-btn" #uploadBtn>Upload Here</button>
@@ -19,35 +18,30 @@
     </div>
     <div class="video-right">
         <div class="video-label">AI Detection Results</div>
-        <div style="padding:15px; border-bottom:1px solid #eee; background:#f8f9fa; display:flex; justify-content:flex-end;">
-            <button #clearResultsBtn
-                style="background:#666; color:#fff; border:none; border-radius:8px; padding:6px 12px; font-size:0.9rem; font-weight:600; cursor:pointer; transition:all 0.2s;">Clear
-                All</button>
+        <div class="detection-header">
+            <button class="clear-btn" #clearResultsBtn>Clear All</button>
         </div>
-        <div #detectionResults style="padding:20px; height:calc(100% - 60px); overflow-y:auto;">
-            <div style="text-align:center; color:#666; margin-top:50px;">
-                <div style="font-size:2rem; margin-bottom:10px;">🤖</div>
+        <div #detectionResults class="detection-results">
+            <div class="detection-placeholder">
+                <div class="detection-placeholder-icon">🤖</div>
                 <div>Upload a video to see real-time polyp detection results while it plays</div>
             </div>
         </div>
     </div>
 </div>
-<div style="width:100%; display:flex; justify-content:center; margin-top:18px;">
-    <button class="upload-btn" #changeVideoBtn style="display:none; max-width:340px; width:100%;">Change
-        Video</button>
+<div class="change-video-wrapper">
+    <button class="upload-btn change-video-btn" #changeVideoBtn>Change Video</button>
 </div>
 
 <canvas #videoCanvas style="display:none;"></canvas>
 
-<footer class="site-footer"
-    style="background:linear-gradient(90deg, #25306b 0%, #3ec6e0 100%); color:#fff; text-align:center; font-size:1rem; padding:22px 0 16px 0; min-height:74px; border-radius:18px 18px 0 0; margin-top:36px;">
+<footer class="site-footer">
     <div class="footer-content footer-centered">
         <div class="footer-branding">
-            <img src="assets/images/colonScopy.png" alt="Colonoscopy Logo" class="footer-logo-img"
-                style="width:44px;height:44px;object-fit:contain;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(8,15,58,0.11);margin-right:12px;vertical-align:middle;">
-            <span class="footer-title" style="font-weight:800;font-size:1.22rem;letter-spacing:1px;">Early
-                Detection AI</span>
+            <img src="assets/images/colonScopy.png" alt="Colonoscopy Logo" class="footer-logo-img">
+            <span class="footer-title">Early Detection AI</span>
         </div>
     </div>
-    <div class="footer-bottom" style="margin-top:8px;">&copy; 2025 Early Detection AI. All rights reserved.</div>
+    <div class="footer-bottom">&copy; 2025 Early Detection AI. All rights reserved.</div>
 </footer>
+</div>

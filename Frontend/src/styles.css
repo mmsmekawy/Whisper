@@ -1,6 +1,13 @@
-/* ========================================================= 
-   GLOBAL ROOT & LIGHT THEME VARIABLES 
+/* =========================================================
+   GLOBAL STYLESHEET
+   Shared across every page: image-upload, video-upload,
+   live-stream (and reusable by the dashboard too).
+   Put this in your actual global styles.css — rules that
+   target <body> only take effect from a true global file,
+   never from an Angular component stylesheet.
    ========================================================= */
+
+/* ---------- Root & light theme variables ---------- */
 :root {
   --bg: #a9c8ee;
   --bg-deep: #78a8dc;
@@ -9,12 +16,10 @@
   --title: #0d1b4a;
   --muted: #344d70;
 
-  /* White cards */
   --card-bg: #ffffff;
   --card-border: #89a9d1;
   --card-text: #0a1628;
 
-  /* Blue icon */
   --icon-bg: #91b5e4;
   --icon-color: #0d1b4a;
 
@@ -25,125 +30,158 @@
   --toggle-border: #0d1b4a;
 }
 
-/* ========================================================= 
-   GLOBAL BODY BASE STYLES 
-   ========================================================= */
 * {
   box-sizing: border-box;
 }
 
-body {
+html, body {
+  height: 100%;
   margin: 0;
-  min-height: 100vh;
-  background: 
-    radial-gradient( 
-      ellipse 120% 70% at 50% 110%, 
-      rgba(255, 255, 255, 0.82) 0%, 
-      rgba(210, 233, 255, 0.60) 25%, 
-      rgba(160, 202, 245, 0.40) 50%, 
-      rgba(110, 165, 225, 0.18) 65%, 
-      transparent 80% 
-    ), 
-    linear-gradient( 
-      180deg, 
-      var(--bg) 0%, 
-      var(--bg-deep) 100% 
-    ); 
-
-  color: var(--text); 
-  font-family: Arial, Helvetica, sans-serif; 
-  position: relative; 
-  overflow-x: hidden; 
-
-  transition: background 0.3s ease, color 0.2s ease; 
 }
 
-/* ========================================================= 
-   GLOBAL GROUND LIGHT - LIGHT THEME 
-   ========================================================= */ 
-body::after { 
-  content: ""; 
-  position: absolute; 
-  width: 190%; 
-  height: 95%; 
-  left: 50%; 
-  bottom: -50%; 
-  transform: translateX(-50%); 
-  background: radial-gradient( 
-    ellipse, 
-    rgba(255, 255, 255, 0.88) 0%, 
-    rgba(220, 240, 255, 0.76) 25%, 
-    rgba(170, 215, 250, 0.50) 48%, 
-    rgba(120, 180, 235, 0.25) 65%, 
-    transparent 82% 
-  ); 
-  filter: blur(40px); 
-  pointer-events: none; 
-  z-index: 0; 
-  animation: groundLight 7s ease-in-out infinite; 
-} 
+/* ---------- Body base + flat background (no gradient, no glow) ---------- */
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Montserrat', Arial, Helvetica, sans-serif;
+  position: relative;
+  overflow-x: hidden;
+  transition: background 0.3s ease, color 0.2s ease;
+}
 
-@keyframes groundLight { 
-  0%, 100% { 
-    opacity: 0.7; 
-    transform: translateX(-50%) scaleX(0.95); 
-  } 
-  50% { 
-    opacity: 1; 
-    transform: translateX(-50%) scaleX(1.08); 
-  } 
-} 
+/* Ground-light glow is intentionally not used (removed per request).
+   Keyframes kept in case you want to reintroduce it later on a
+   specific page — just add a body::after rule that uses it. */
+@keyframes groundLight {
+  0%, 100% { opacity: 0.7; transform: translateX(-50%) scaleX(0.95); }
+  50% { opacity: 1; transform: translateX(-50%) scaleX(1.08); }
+}
 
-/* ========================================================= 
-   DARK MODE (GLOBAL) 
-   ========================================================= */ 
-body.dark { 
-  --bg: #0a1628; 
-  --bg-deep: #050d18; 
+/* ---------- Dark theme variables + flat background ---------- */
+body.dark {
+  --bg: #0a1628;
+  --bg-deep: #050d18;
 
-  --text: #f0f4ff; 
-  --title: #e8eeff; 
-  --muted: #a0b4d8; 
+  --text: #f0f4ff;
+  --title: #e8eeff;
+  --muted: #a0b4d8;
 
-  /* Dark theme cards */ 
-  --card-bg: #dce5f2; 
-  --card-border: #7187a5; 
-  --card-text: #0a1628; 
+  --card-bg: #dce5f2;
+  --card-border: #7187a5;
+  --card-text: #0a1628;
 
-  /* Blue icon background */ 
-  --icon-bg: #3d5f91; 
-  --icon-color: #ffffff; 
+  --icon-bg: #3d5f91;
+  --icon-color: #ffffff;
 
-  --hover-border: #7eb0ff; 
-  --hover-shadow: rgba(94, 150, 255, 0.3); 
+  --hover-border: #7eb0ff;
+  --hover-shadow: rgba(94, 150, 255, 0.3);
 
-  --toggle-bg: #132238; 
-  --toggle-border: #5b8def; 
+  --toggle-bg: #132238;
+  --toggle-border: #5b8def;
 
-  background: 
-    radial-gradient( 
-      ellipse 110% 65% at 50% 110%, 
-      rgba(90, 145, 230, 0.3) 0%, 
-      rgba(55, 110, 200, 0.18) 30%, 
-      rgba(30, 70, 130, 0.08) 55%, 
-      transparent 78% 
-    ), 
-    linear-gradient( 
-      180deg, 
-      var(--bg) 0%, 
-      var(--bg-deep) 100% 
-    ); 
-} 
+  background: var(--bg);
+}
 
-/* ========================================================= 
-   DARK MODE GROUND LIGHT 
-   ========================================================= */ 
-body.dark::after { 
-  background: radial-gradient( 
-    ellipse, 
-    rgba(120, 180, 255, 0.45) 0%, 
-    rgba(90, 145, 230, 0.28) 30%, 
-    rgba(50, 100, 190, 0.12) 55%, 
-    transparent 75% 
-  ); 
+/* =========================================================
+   PAGE WRAPPER — keeps the footer pinned to the bottom on
+   the image-upload, video-upload, and live-stream pages.
+   ========================================================= */
+.page-wrapper {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* =========================================================
+   SHARED PAGE HEADER — used identically on the image-upload,
+   video-upload, and live-stream pages. Font-size and
+   padding-left vary slightly per page; set those two
+   properties in the page's own CSS if you need to override
+   the defaults below.
+   ========================================================= */
+.upload-header-container {
+  background: var(--bg-deep);
+  border-radius: 0 0 18px 18px;
+  padding: 22px 0 16px 0;
+  min-height: 74px;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  margin-bottom: 28px;
+}
+
+.upload-header {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: var(--title);
+  text-align: left;
+  padding-left: 48px;
+}
+
+.upload-header span {
+  background: #000;
+  color: #fff;
+  border-radius: 10px;
+  padding: 2px 10px;
+  margin-left: 8px;
+}
+
+/* =========================================================
+   FOOTER — pinned to the bottom via .page-wrapper, flat
+   background in both themes.
+   ========================================================= */
+.site-footer {
+  flex-shrink: 0;
+  margin-top: auto;
+  background: var(--bg);
+  color: var(--title);
+  text-align: center;
+  font-size: 1rem;
+  padding: 22px 0 16px 0;
+  min-height: 74px;
+  border-radius: 18px 18px 0 0;
+  border-top: 1px solid var(--card-border);
+  width: 100%;
+}
+
+.footer-content {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.footer-branding {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.footer-logo-img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 2px 8px var(--hover-shadow);
+  margin-right: 12px;
+  vertical-align: middle;
+}
+
+.footer-title {
+  font-weight: 800;
+  font-size: 1.22rem;
+  letter-spacing: 1px;
+  color: var(--title);
+}
+
+.footer-bottom {
+  margin-top: 8px;
+  font-size: 0.9rem;
+  color: var(--muted);
 }

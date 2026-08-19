@@ -175,7 +175,7 @@ export class ReviewComponent implements OnDestroy, AfterViewInit {
   @ViewChild('videoFileInput') videoFileInputRef!: ElementRef<HTMLInputElement>;
   @ViewChildren('sliderContainer') sliderContainers!: QueryList<ElementRef<HTMLDivElement>>;
 
-  private readonly API_BASE = 'http://localhost:5000';
+  private readonly API_BASE = 'http://localhost:8000';
 
   state: ReviewState = 'idle';
   error = '';

@@ -1,15 +1,255 @@
-/* NOTE: the `body` rule below won't apply inside an Angular component
-   (view encapsulation scopes styles to this component's elements, and
-   <body> lives outside of it). Copy this block into your global
-   styles.css unchanged if you want the page background/font/color reset. */
-body {
-    background: #080f3a;
-    margin: 0;
-    font-family: 'Montserrat', Arial, sans-serif;
-    color: #fff;
+/* =========================================================
+   VIDEO UPLOAD / DETECTION COMPONENT — page-specific styles only.
+   Shared variables, body background, .page-wrapper,
+   .upload-header-container/.upload-header, and .site-footer
+   now live in the consolidated global.css.
+   ========================================================= */
+
+/* This page's header uses a tighter left padding than the
+   image/live pages — override just this one property. */
+.upload-header {
+    padding-left: 32px;
 }
 
-/* ---- Comparison Slider ---- */
+/* ---------- Main layout ---------- */
+.video-main {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: stretch;
+    gap: 22px;
+    background: var(--bg);
+    border-radius: 18px;
+    padding: 32px 24px;
+    margin: 0 8px 0 8px;
+    box-shadow: 0 8px 28px var(--hover-shadow);
+    min-height: 85vh;
+    height: 85vh;
+    max-height: 100vh;
+    flex: 1 0 auto;
+}
+
+.video-left {
+    flex: 3 1 700px;
+    background: var(--card-bg);
+    border: 2px solid var(--card-border);
+    border-radius: 14px;
+    min-width: 320px;
+    min-height: 100%;
+    height: 100%;
+    max-width: 100%;
+    box-shadow: 0 2px 12px var(--hover-shadow);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: stretch;
+    padding: 0;
+    overflow: visible;
+}
+
+.video-right {
+    flex: 1 1 220px;
+    background: var(--card-bg);
+    border: 2px solid var(--card-border);
+    border-radius: 14px;
+    min-width: 180px;
+    min-height: 100%;
+    height: 100%;
+    max-width: 100%;
+    box-shadow: 0 2px 12px var(--hover-shadow);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+}
+
+.video-preview {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 14px;
+    background: #000;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+}
+
+.video-label {
+    position: absolute;
+    top: -20px;
+    left: 24px;
+    background: #000;
+    color: #fff;
+    font-weight: 700;
+    border-radius: 14px;
+    padding: 6px 18px;
+    font-size: 1rem;
+    z-index: 10;
+    box-shadow: 0 2px 8px var(--hover-shadow);
+    pointer-events: none;
+}
+
+/* ---------- Buttons ---------- */
+.upload-btn {
+    background: #000;
+    color: #fff;
+    border: 2px solid #000;
+    border-radius: 14px;
+    padding: 18px 44px;
+    font-size: 1.18rem;
+    font-weight: 700;
+    margin: 0 auto 24px auto;
+    cursor: pointer;
+    box-shadow: 0 2px 10px var(--hover-shadow);
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    display: block;
+}
+
+.upload-btn:hover {
+    background: var(--card-bg);
+    color: #000;
+    border-color: #000;
+}
+
+.upload-btn:disabled {
+    background: var(--card-border);
+    color: var(--card-bg);
+    border-color: var(--card-border);
+    cursor: not-allowed;
+    transform: none;
+}
+
+.change-video-wrapper {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    margin-top: 18px;
+}
+
+.change-video-btn {
+    display: none;
+    max-width: 340px;
+    width: 100%;
+}
+
+.video-upload-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+    position: relative;
+}
+
+/* ---------- Converting / loading state ---------- */
+.converting-container {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--card-text);
+}
+
+.loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid var(--card-border);
+    border-top: 4px solid #000;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 16px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* ---------- Processing status pill ---------- */
+.processing-status {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: rgba(0, 0, 0, 0.75);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    display: none;
+    z-index: 5;
+}
+
+.processing-status .dot {
+    width: 8px;
+    height: 8px;
+    background: #fff;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 8px;
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+/* ---------- Detection results panel ---------- */
+.detection-header {
+    padding: 15px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.clear-btn {
+    background: #000;
+    color: #fff;
+    border: 1px solid #000;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.clear-btn:hover {
+    background: var(--card-bg);
+    color: #000;
+}
+
+.detection-results {
+    padding: 20px;
+    height: calc(100% - 60px);
+    overflow-y: auto;
+}
+
+.detection-placeholder {
+    text-align: center;
+    color: var(--muted);
+    margin-top: 50px;
+}
+
+.detection-placeholder-icon {
+    font-size: 2rem;
+    margin-bottom: 10px;
+}
+
+/* ---------- Error message ---------- */
+.error-message {
+    color: #fff;
+    background: #000;
+    text-align: center;
+    padding: 20px;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+/* ---------- Comparison slider ---------- */
 .cs-container {
     position: relative;
     width: 100%;
@@ -45,191 +285,14 @@ body {
     top: 0;
     bottom: 0;
     left: 50%;
-    width: 4px;
-    background: #fff;
+    width: 2px;
+    background: #000;
     transform: translateX(-50%);
     pointer-events: none;
-
-    box-shadow:
-        -2px 0 8px rgba(0,0,0,1),
-         2px 0 8px rgba(0,0,0,1),
-         0 0 18px rgba(0,0,0,1);
+    box-shadow: 0 0 8px rgba(0, 0, 0, 0.6), 0 0 0 4px #fff;
 }
 
-.upload-header-container {
-    background: linear-gradient(90deg, #25306b 0%, #3ec6e0 100%);
-    border-radius: 0 0 18px 18px;
-    padding: 22px 0 16px 0;
-    min-height: 74px;
-    display: flex;
-    align-items: center;
-    text-align: left;
-    margin-bottom: 28px;
-}
-
-.upload-header {
-    margin: 0;
-    font-size: 2rem;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    color: #fff;
-    text-align: left;
-    padding-left: 32px;
-}
-
-.upload-header span {
-    background: #fff;
-    color: #3ec6e0;
-    border-radius: 10px;
-    padding: 2px 10px;
-    margin-left: 8px;
-}
-
-.video-main {
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    align-items: stretch;
-    gap: 22px;
-    background: #3ec6e0;
-    border-radius: 18px;
-    padding: 32px 24px;
-    margin: 0 8px 0 8px;
-    box-shadow: 0 2px 20px rgba(8, 15, 58, 0.16);
-    min-height: 85vh;
-    height: 85vh;
-    max-height: 100vh;
-}
-
-.video-left {
-    flex: 3 1 700px;
-    background: #fff;
-    border-radius: 14px;
-    min-width: 320px;
-    min-height: 100%;
-    height: 100%;
-    max-width: 100%;
-    box-shadow: 0 2px 12px rgba(8, 15, 58, 0.10);
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: stretch;
-    padding: 0;
-    overflow: visible;
-}
-
-.video-right {
-    flex: 1 1 220px;
-    background: #fff;
-    border-radius: 14px;
-    min-width: 180px;
-    min-height: 100%;
-    height: 100%;
-    max-width: 100%;
-    box-shadow: 0 2px 12px rgba(8, 15, 58, 0.10);
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-self: stretch;
-}
-
-.video-preview {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    border-radius: 14px;
-    background: #000;
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 1;
-}
-
-.video-label {
-    position: absolute;
-    top: -20px;
-    left: 24px;
-    background: #080f3a;
-    color: #fff;
-    font-weight: 700;
-    border-radius: 14px;
-    padding: 6px 18px;
-    font-size: 1rem;
-    z-index: 10;
-    box-shadow: 0 2px 8px rgba(8, 15, 58, 0.18);
-    pointer-events: none;
-}
-
-.upload-btn {
-    background: #3191c6;
-    color: #fff;
-    border: none;
-    border-radius: 14px;
-    padding: 18px 44px;
-    font-size: 1.18rem;
-    font-weight: 700;
-    margin: 0 auto 24px auto;
-    cursor: pointer;
-    box-shadow: 0 2px 10px rgba(8, 15, 58, 0.07);
-    transition: background 0.2s;
-    display: block;
-}
-
-.upload-btn:hover {
-    background: #25306b;
-}
-
-.video-upload-section {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    width: 100%;
-    position: relative;
-}
-
-.processing-status {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-    background: rgba(0,0,0,0.7);
-    color: #fff;
-    padding: 8px 16px;
-    border-radius: 20px;
-    font-size: 0.9rem;
-    display: none;
-    z-index: 5;
-}
-
-.processing-status .dot {
-    width: 8px;
-    height: 8px;
-    background: #00ff00;
-    border-radius: 50%;
-    display: inline-block;
-    margin-right: 8px;
-    animation: pulse 1s infinite;
-}
-
-@keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
-}
-
-@keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-}
-
-.error-message {
-    color: #ff4444;
-    text-align: center;
-    padding: 20px;
-    font-weight: 600;
-}
-
+/* ---------- Responsive ---------- */
 @media (max-width: 900px) {
     .video-main {
         flex-direction: column;
@@ -254,11 +317,4 @@ body {
         left: 18px;
         transform: none;
     }
-}
-
-.upload-btn:disabled {
-    background: #6c757d;
-    color: #fff;
-    cursor: not-allowed;
-    transform: none;
 }

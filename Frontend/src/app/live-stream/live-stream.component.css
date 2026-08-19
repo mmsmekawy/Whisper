@@ -1,67 +1,38 @@
-/* NOTE: the `body` rule below won't visually apply as a component style since
-   <body> lives outside this component's view. Copy it into your global
-   styles.css unchanged if you want the page background/font/color reset. */
-body {
-    background: #080f3a;
-    margin: 0;
-    font-family: 'Montserrat', Arial, sans-serif;
-    color: #fff;
-}
+/* =========================================================
+   LIVE STREAM COMPONENT — page-specific styles only.
+   Shared variables, body background, .page-wrapper,
+   .upload-header-container/.upload-header, and .site-footer
+   now live in the consolidated global.css.
+   ========================================================= */
 
-.upload-header-container {
-    background: linear-gradient(90deg, #25306b 0%, #3ec6e0 100%);
-    border-radius: 0 0 18px 18px;
-    padding: 22px 0 16px 0;
-    min-height: 74px;
-    display: flex;
-    align-items: center;
-    text-align: left;
-    margin-bottom: 28px;
-}
-
-.upload-header {
-    margin: 0;
-    font-size: 2rem;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    color: #fff;
-    text-align: left;
-    padding-left: 48px;
-}
-
-.upload-header span {
-    background: #fff;
-    color: #3ec6e0;
-    border-radius: 10px;
-    padding: 2px 10px;
-    margin-left: 8px;
-}
-
+/* ---------- Main layout ---------- */
 .live-main {
     display: flex;
     flex-direction: row;
     justify-content: center;
     align-items: stretch;
     gap: 22px;
-    background: #3ec6e0;
+    background: var(--bg);
     border-radius: 18px;
-    padding: 54px 32px 54px 32px;
+    padding: 54px 32px;
     margin: 0 18px 0 18px;
-    box-shadow: 0 2px 20px rgba(8, 15, 58, 0.16);
+    box-shadow: 0 8px 28px var(--hover-shadow);
     min-height: 85vh;
     height: 85vh;
     max-height: 100vh;
+    flex: 1 0 auto;
 }
 
 .live-left {
     flex: 3 1 700px;
-    background: #fff;
+    background: var(--card-bg);
+    border: 2px solid var(--card-border);
     border-radius: 14px;
     min-width: 340px;
     min-height: 100%;
     height: 100%;
     max-width: 100%;
-    box-shadow: 0 2px 12px rgba(8, 15, 58, 0.10);
+    box-shadow: 0 2px 12px var(--hover-shadow);
     position: relative;
     margin-right: 0;
     display: flex;
@@ -70,13 +41,14 @@ body {
 
 .live-right {
     flex: 1 1 220px;
-    background: #fff;
+    background: var(--card-bg);
+    border: 2px solid var(--card-border);
     border-radius: 14px;
     min-width: 180px;
     min-height: 100%;
     height: 100%;
     max-width: 100%;
-    box-shadow: 0 2px 12px rgba(8, 15, 58, 0.10);
+    box-shadow: 0 2px 12px var(--hover-shadow);
     position: relative;
     display: flex;
     flex-direction: column;
@@ -87,16 +59,281 @@ body {
     position: absolute;
     top: -20px;
     left: 12px;
-    background: #080f3a;
+    background: #000;
     color: #fff;
     font-weight: 700;
     border-radius: 14px;
     padding: 6px 18px;
     font-size: 1rem;
     z-index: 2;
-    box-shadow: 0 2px 8px rgba(8, 15, 58, 0.11);
+    box-shadow: 0 2px 8px var(--hover-shadow);
 }
 
+.live-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 14px;
+    background: #000;
+}
+
+/* ---------- Bottom processing controls (on top of video) ---------- */
+.processing-controls {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+}
+
+.live-btn {
+    border-radius: 20px;
+    padding: 12px 24px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    border: 2px solid #000;
+}
+
+.live-btn-primary {
+    background: #000;
+    color: #fff;
+}
+
+.live-btn-primary:hover {
+    background: var(--card-bg);
+    color: #000;
+}
+
+.live-btn-secondary {
+    background: #fff;
+    color: #000;
+}
+
+.live-btn-secondary:hover {
+    background: #000;
+    color: #fff;
+}
+
+/* ---------- Processing status pill (top-right, on video) ---------- */
+.processing-status {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: rgba(0, 0, 0, 0.75);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    display: none;
+}
+
+.processing-status-inner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    background: #fff;
+    border-radius: 50%;
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+/* ---------- Live-right controls (mirror toggle, clear, camera) ---------- */
+.live-controls {
+    padding: 15px;
+}
+
+.controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.control-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    color: var(--card-text);
+}
+
+.control-label {
+    font-weight: 600;
+}
+
+.clear-btn {
+    background: #000;
+    color: #fff;
+    border: 1px solid #000;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.clear-btn:hover {
+    background: var(--card-bg);
+    color: #000;
+}
+
+.camera-select {
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--card-border);
+    background: var(--card-bg);
+    color: var(--card-text);
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+/* ---------- Detection results panel ---------- */
+.detection-results {
+    padding: 20px;
+    height: calc(100% - 60px);
+    overflow-y: auto;
+}
+
+.detection-placeholder {
+    text-align: center;
+    color: var(--muted);
+    margin-top: 50px;
+}
+
+.detection-placeholder-icon {
+    font-size: 2rem;
+    margin-bottom: 10px;
+}
+
+/* ---------- Record confirmation modal ---------- */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-box {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 32px;
+    max-width: 420px;
+    width: 90%;
+    box-shadow: 0 8px 32px var(--hover-shadow);
+    text-align: center;
+}
+
+.modal-icon {
+    font-size: 2.2rem;
+    margin-bottom: 10px;
+}
+
+.modal-title {
+    color: var(--title);
+    margin: 0 0 8px 0;
+    font-size: 1.3rem;
+}
+
+.modal-text {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin-bottom: 20px;
+}
+
+.modal-choice-buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 6px;
+}
+
+.modal-btn {
+    border-radius: 20px;
+    padding: 10px 22px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 2px solid #000;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.modal-btn-primary {
+    background: #000;
+    color: #fff;
+}
+
+.modal-btn-primary:hover {
+    background: var(--card-bg);
+    color: #000;
+}
+
+.modal-btn-secondary {
+    background: var(--card-bg);
+    color: var(--card-text);
+    border-color: var(--card-border);
+}
+
+.modal-btn-secondary:hover {
+    background: var(--card-border);
+}
+
+.modal-filename-section {
+    text-align: left;
+    margin-top: 14px;
+}
+
+.modal-label {
+    font-weight: 600;
+    color: var(--card-text);
+    font-size: 0.9rem;
+}
+
+.modal-input {
+    width: 100%;
+    padding: 8px 10px;
+    margin: 6px 0 8px 0;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    box-sizing: border-box;
+    background: var(--card-bg);
+    color: var(--card-text);
+}
+
+.modal-hint {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 16px;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.modal-actions .modal-btn {
+    flex: 1;
+    padding: 10px 16px;
+}
+
+/* ---------- Responsive ---------- */
 @media (max-width: 900px) {
     .live-main {
         flex-direction: column;
@@ -115,17 +352,4 @@ body {
         left: 50%;
         transform: translateX(-50%);
     }
-}
-
-/* The following two rules were originally in a <style> tag nested inside
-   .live-left in the static page; moved here unchanged. */
-@keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
-}
-
-#clearResultsBtn:hover {
-    background: #ff4444 !important;
-    transform: scale(1.05);
-    box-shadow: 0 2px 8px rgba(255, 68, 68, 0.3);
 }

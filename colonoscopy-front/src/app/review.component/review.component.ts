@@ -147,7 +147,8 @@ interface ReviewFrame {
   frame_number: number;
   timestamp: number;
   original_image: string;
-  colored_image: string;
+  colored_image: string;   // Bounding box + Blue mask fill
+  bbox_image: string;      // Bounding box ONLY (no blue)
   mask_image: string | null;
   detection_count: number;
   detections: any[];
@@ -192,6 +193,9 @@ export class ReviewComponent implements OnDestroy, AfterViewInit {
   savedFalseCount = 0;
   isSaving = false;
   supportsFileSystemAccess = typeof window !== 'undefined' && !!window.showDirectoryPicker;
+
+  // Blue overlay toggle (default = true)
+  showBlueOverlay = true;
 
   // ---------- Pagination ----------
   readonly pageSize = 20;
@@ -256,8 +260,15 @@ export class ReviewComponent implements OnDestroy, AfterViewInit {
         const frame = this.images.find(img => img.frame_number === frameNumber);
         if (frame) {
           const originalSrc = this.imageSrc(frame.original_image);
-          const coloredSrc = this.imageSrc(frame.colored_image);
-          const slider = new ComparisonSlider(el, originalSrc, coloredSrc, 90);
+          
+          // Show blue mask + bbox if enabled, otherwise bbox only
+          const aiSrc = this.imageSrc(
+            this.showBlueOverlay 
+              ? (frame.colored_image || frame.bbox_image) 
+              : (frame.bbox_image || frame.original_image)
+          );
+
+          const slider = new ComparisonSlider(el, originalSrc, aiSrc, 90);
           this.sliderInstances.set(frameNumber, slider);
         }
       }
@@ -294,6 +305,7 @@ export class ReviewComponent implements OnDestroy, AfterViewInit {
     this.saveError = '';
     this.isSaving = false;
     this.currentPage = 1;
+    this.showBlueOverlay = true;
 
     this.closeStream();
 
@@ -332,12 +344,6 @@ export class ReviewComponent implements OnDestroy, AfterViewInit {
     es.addEventListener('image', (event: MessageEvent) => {
       this.ngZone.run(() => {
         const data = JSON.parse(event.data);
-
-        console.log('FRAME:', data.frame_number);
-        console.log('Original length:', data.original_image?.length);
-        console.log('Colored length:', data.colored_image?.length);
-        console.log('Same image:', data.original_image === data.colored_image);
-        console.log('Detections:', data.detections);
 
         const frame: ReviewFrame = {
           ...data,
@@ -424,6 +430,29 @@ export class ReviewComponent implements OnDestroy, AfterViewInit {
     frame.decision = 'false';
   }
 
+  toggleBlueOverlay(): void {
+    this.showBlueOverlay = !this.showBlueOverlay;
+    this.refreshAllSliders();
+  }
+
+  private refreshAllSliders(): void {
+    this.sliderInstances.forEach((slider, frameNumber) => {
+      const frame = this.images.find(img => img.frame_number === frameNumber);
+      if (frame) {
+        const originalSrc = this.imageSrc(frame.original_image);
+        
+        // Toggle between blue overlay + box and box-only
+        const aiSrc = this.imageSrc(
+          this.showBlueOverlay 
+            ? (frame.colored_image || frame.bbox_image) 
+            : (frame.bbox_image || frame.original_image)
+        );
+
+        slider.update(originalSrc, aiSrc);
+      }
+    });
+  }
+
   proceedToSave(): void {
     this.state = 'saving';
   }
@@ -446,7 +475,6 @@ export class ReviewComponent implements OnDestroy, AfterViewInit {
     this.isSaving = true;
 
     try {
-      // Pick parent (e.g. Desktop). Named folder is created directly inside it.
       const parentDirHandle = await window.showDirectoryPicker!();
 
       const resultsDirHandle = await parentDirHandle.getDirectoryHandle(
@@ -464,7 +492,13 @@ export class ReviewComponent implements OnDestroy, AfterViewInit {
         if (!image.decision) continue;
 
         const targetDirHandle = image.decision === 'true' ? trueDirHandle : falseDirHandle;
-        const cleanBase64 = image.colored_image.replace(/^data:image\/\w+;base64,/, '');
+        
+        // Export image using currently active overlay view setting
+        const exportImage = this.showBlueOverlay 
+          ? image.colored_image 
+          : (image.bbox_image || image.colored_image);
+
+        const cleanBase64 = exportImage.replace(/^data:image\/\w+;base64,/, '');
         const blob = this.base64ToBlob(cleanBase64, 'image/jpeg');
 
         const fileHandle = await targetDirHandle.getFileHandle(image.filename, { create: true });
@@ -479,7 +513,6 @@ export class ReviewComponent implements OnDestroy, AfterViewInit {
         }
       }
 
-      // File System Access API runs outside Angular zone — force UI update
       this.ngZone.run(() => {
         this.savedTrueCount = trueCount;
         this.savedFalseCount = falseCount;
@@ -492,7 +525,6 @@ export class ReviewComponent implements OnDestroy, AfterViewInit {
       this.ngZone.run(() => {
         this.isSaving = false;
         if (err?.name === 'AbortError') {
-          // User cancelled the picker — stay on saving screen
           this.cdr.detectChanges();
           return;
         }
@@ -530,6 +562,7 @@ export class ReviewComponent implements OnDestroy, AfterViewInit {
     this.folderName = '';
     this.isSaving = false;
     this.currentPage = 1;
+    this.showBlueOverlay = true;
   }
 
   ngOnDestroy(): void {

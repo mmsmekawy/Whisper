@@ -1,11 +1,22 @@
 <div class="review-page">
 
-  <div class="review-header">
+    <div class="review-header">
     <h1>Review AI Detections</h1>
     <p *ngIf="state === 'reviewing' && images.length > 0">
       {{ images.length }} frame(s) found, {{ reviewedCount }} reviewed
       <span *ngIf="!processingComplete"> (still scanning video...)</span>
     </p>
+
+    <!-- Blue overlay toggle (only visible while reviewing) -->
+    <div class="overlay-toggle" *ngIf="state === 'reviewing' && images.length > 0">
+      <button
+        class="secondary-btn toggle-btn"
+        [class.active]="showBlueOverlay"
+        (click)="toggleBlueOverlay()"
+      >
+        {{ showBlueOverlay ? '🔵 Blue overlay ON' : '⬜ Blue overlay OFF' }}
+      </button>
+    </div>
   </div>
 
   <!-- Hidden file input, always present so triggerUpload() can click it -->

@@ -32,4 +32,9 @@ export class DashboardComponent {
   goToReview(): void {
     this.router.navigate(['/review']);
   }
+
+  // NEW
+  goToReport(): void {
+    this.router.navigate(['/report']);
+  }
 }

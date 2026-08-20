@@ -1,12 +1,8 @@
 /* =========================================================
    UPLOAD / RESULT COMPONENT — page-specific styles only.
-   Shared variables, body background, .page-wrapper,
-   .upload-header-container/.upload-header, and .site-footer
-   now live in the consolidated global.css.
    ========================================================= */
 
-/* This page's header uses a smaller font than the video/live
-   pages — override just this one property. */
+/* This page's header uses a smaller font than video/live pages */
 .upload-header {
     font-size: 1.6rem;
 }
@@ -297,6 +293,14 @@
     box-shadow: 0 0 8px rgba(0, 0, 0, 0.6), 0 0 0 4px #fff;
     transform: translateX(-50%);
     pointer-events: none;
+}
+
+/* ---------- Dark mode text fixes for header & footer ---------- */
+:host-context(body.dark) .upload-header,
+:host-context(body.dark) .footer-title,
+body.dark .upload-header,
+body.dark .footer-title {
+  color: #ffffff !important;
 }
 
 /* ---------- Responsive ---------- */

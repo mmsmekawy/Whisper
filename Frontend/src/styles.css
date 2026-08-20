@@ -60,27 +60,31 @@ body {
   50% { opacity: 1; transform: translateX(-50%) scaleX(1.08); }
 }
 
-/* ---------- Dark theme variables + flat background ---------- */
+/* ---------- Dark theme variables + mapped to exact Light Theme color codes ---------- */
 body.dark {
   --bg: #0a1628;
   --bg-deep: #050d18;
 
-  --text: #f0f4ff;
-  --title: #e8eeff;
-  --muted: #a0b4d8;
+  /* Mapped directly to the light theme text/title/muted variables */
+  --text: #0a1628;
+  --title: #0d1b4a;
+  --muted: #344d70;
 
-  --card-bg: #dce5f2;
-  --card-border: #7187a5;
+  /* Mapped directly to the light theme card variables */
+  --card-bg: #ffffff;
+  --card-border: #89a9d1;
   --card-text: #0a1628;
 
-  --icon-bg: #3d5f91;
-  --icon-color: #ffffff;
+  /* Mapped directly to the light theme icon variables */
+  --icon-bg: #91b5e4;
+  --icon-color: #0d1b4a;
 
-  --hover-border: #7eb0ff;
-  --hover-shadow: rgba(94, 150, 255, 0.3);
+  /* Mapped directly to the light theme hover/toggle variables */
+  --hover-border: #0d1b4a;
+  --hover-shadow: rgba(13, 27, 74, 0.20);
 
-  --toggle-bg: #132238;
-  --toggle-border: #5b8def;
+  --toggle-bg: #ffffff;
+  --toggle-border: #0d1b4a;
 
   background: var(--bg);
 }

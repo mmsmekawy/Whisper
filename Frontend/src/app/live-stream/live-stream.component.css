@@ -381,3 +381,10 @@
   background-color: rgba(255, 255, 255, 0.1); /* Subtle hover fill */
   transform: translateY(-1px);
 }
+/* Dark theme overrides for header title and footer title */
+:host-context(body.dark) .upload-header,
+:host-context(body.dark) .footer-title,
+body.dark .upload-header,
+body.dark .footer-title {
+  color: #ffffff !important;
+}

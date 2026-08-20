@@ -3,7 +3,9 @@
   <header class="header"> 
     <div class="header-brand"> 
       <img class="logo" src="assets/images/logo.png" alt="EndoSight Logo"> 
-      <h1 class="title">EndoSight</h1> 
+      <div class="header-text-group">
+        <h1 class="title">EndoSight</h1> 
+      </div>
     </div> 
  
     <button 
@@ -12,7 +14,7 @@
       (click)="toggleDarkMode()" 
       [attr.aria-label]="themeService.isDarkMode() ? 'Switch to light mode' : 'Switch to dark mode'" 
     > 
-      {{ themeService.isDarkMode() ? '☀️' : '🌙' }} 
+      {{ themeService.isDarkMode() ? '☼' : '☾' }} 
     </button> 
   </header> 
  
@@ -48,6 +50,14 @@
         <span>Review AI detections</span> 
       </div> 
     </button> 
+
+    <button class="action-card" (click)="goToReport()">
+      <div class="card-icon">📄</div>
+      <div class="card-text">
+        <strong>Report</strong>
+        <span>View analysis reports</span>
+      </div>
+    </button>
   </section> 
  
 </div>

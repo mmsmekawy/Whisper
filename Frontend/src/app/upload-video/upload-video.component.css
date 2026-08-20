@@ -1,12 +1,8 @@
 /* =========================================================
    VIDEO UPLOAD / DETECTION COMPONENT — page-specific styles only.
-   Shared variables, body background, .page-wrapper,
-   .upload-header-container/.upload-header, and .site-footer
-   now live in the consolidated global.css.
    ========================================================= */
 
-/* This page's header uses a tighter left padding than the
-   image/live pages — override just this one property. */
+/* This page's header uses a tighter left padding */
 .upload-header {
     padding-left: 32px;
 }
@@ -290,6 +286,14 @@
     transform: translateX(-50%);
     pointer-events: none;
     box-shadow: 0 0 8px rgba(0, 0, 0, 0.6), 0 0 0 4px #fff;
+}
+
+/* ---------- Dark mode text fixes for header & footer ---------- */
+:host-context(body.dark) .upload-header,
+:host-context(body.dark) .footer-title,
+body.dark .upload-header,
+body.dark .footer-title {
+  color: #ffffff !important;
 }
 
 /* ---------- Responsive ---------- */

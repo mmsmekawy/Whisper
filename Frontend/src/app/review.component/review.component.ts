@@ -458,82 +458,130 @@ export class ReviewComponent implements OnDestroy, AfterViewInit {
   }
 
   async chooseFolderAndSave(): Promise<void> {
-    this.saveError = '';
+  this.saveError = '';
 
-    if (this.isSaving) return;
+  if (this.isSaving) return;
 
-    if (!this.supportsFileSystemAccess) {
-      this.saveError = 'Your browser does not support choosing a save folder. Please use Chrome or Edge.';
-      return;
-    }
+  if (!this.supportsFileSystemAccess) {
+    this.saveError = 'Your browser does not support choosing a save folder. Please use Chrome or Edge.';
+    return;
+  }
 
-    if (!this.folderName.trim()) {
-      this.saveError = 'Please enter a name for the results folder.';
-      return;
-    }
+  if (!this.folderName.trim()) {
+    this.saveError = 'Please enter a name for the results folder.';
+    return;
+  }
 
-    this.isSaving = true;
+  this.isSaving = true;
 
-    try {
-      const parentDirHandle = await window.showDirectoryPicker!();
+  try {
+    const parentDirHandle = await window.showDirectoryPicker!();
 
-      const resultsDirHandle = await parentDirHandle.getDirectoryHandle(
-        this.folderName.trim(),
-        { create: true }
-      );
+    const resultsDirHandle = await parentDirHandle.getDirectoryHandle(
+      this.folderName.trim(),
+      { create: true }
+    );
 
-      const trueDirHandle = await resultsDirHandle.getDirectoryHandle('true', { create: true });
-      const falseDirHandle = await resultsDirHandle.getDirectoryHandle('false', { create: true });
+    // polyp/ (true decisions)
+    const polypDir = await resultsDirHandle.getDirectoryHandle('polyp', { create: true });
+    const polypImagesDir = await polypDir.getDirectoryHandle('images', { create: true });
+    const polypMasksDir = await polypDir.getDirectoryHandle('masks', { create: true });
 
-      let trueCount = 0;
-      let falseCount = 0;
+    // normal/ (false decisions)
+    const normalDir = await resultsDirHandle.getDirectoryHandle('normal', { create: true });
+    const normalImagesDir = await normalDir.getDirectoryHandle('images', { create: true });
+    const normalMasksDir = await normalDir.getDirectoryHandle('masks', { create: true });
 
-      for (const image of this.images) {
-        if (!image.decision) continue;
+    let trueCount = 0;
+    let falseCount = 0;
 
-        const targetDirHandle = image.decision === 'true' ? trueDirHandle : falseDirHandle;
-        
-        // Export image using currently active overlay view setting
-        const exportImage = this.showBlueOverlay 
-          ? image.colored_image 
-          : (image.bbox_image || image.colored_image);
+    for (const image of this.images) {
+      if (!image.decision) continue;
 
-        const cleanBase64 = exportImage.replace(/^data:image\/\w+;base64,/, '');
-        const blob = this.base64ToBlob(cleanBase64, 'image/jpeg');
+      const isPolyp = image.decision === 'true';
 
-        const fileHandle = await targetDirHandle.getFileHandle(image.filename, { create: true });
-        const writable = await fileHandle.createWritable();
-        await writable.write(blob);
-        await writable.close();
+      // ----- 1. Save original image -----
+      const originalBase64 = image.original_image.replace(/^data:image\/\w+;base64,/, '');
+      const originalBlob = this.base64ToBlob(originalBase64, 'image/jpeg');
 
-        if (image.decision === 'true') {
-          trueCount++;
-        } else {
-          falseCount++;
-        }
+      const imagesDir = isPolyp ? polypImagesDir : normalImagesDir;
+      const imageHandle = await imagesDir.getFileHandle(image.filename, { create: true });
+      const imageWritable = await imageHandle.createWritable();
+      await imageWritable.write(originalBlob);
+      await imageWritable.close();
+
+      // ----- 2. Save mask -----
+      const masksDir = isPolyp ? polypMasksDir : normalMasksDir;
+
+      if (isPolyp && image.mask_image) {
+        // Real polyp mask from the model
+        const maskBase64 = image.mask_image.replace(/^data:image\/\w+;base64,/, '');
+        const maskBlob = this.base64ToBlob(maskBase64, 'image/jpeg');
+        const maskHandle = await masksDir.getFileHandle(image.filename, { create: true });
+        const maskWritable = await maskHandle.createWritable();
+        await maskWritable.write(maskBlob);
+        await maskWritable.close();
+      } else {
+        // Empty (black) mask for normal / false samples
+        const emptyMaskBlob = await this.createEmptyMaskBlob(image.original_image);
+        const maskHandle = await masksDir.getFileHandle(image.filename, { create: true });
+        const maskWritable = await maskHandle.createWritable();
+        await maskWritable.write(emptyMaskBlob);
+        await maskWritable.close();
       }
 
-      this.ngZone.run(() => {
-        this.savedTrueCount = trueCount;
-        this.savedFalseCount = falseCount;
-        this.state = 'done';
-        this.isSaving = false;
-        this.cdr.detectChanges();
-      });
-
-    } catch (err: any) {
-      this.ngZone.run(() => {
-        this.isSaving = false;
-        if (err?.name === 'AbortError') {
-          this.cdr.detectChanges();
-          return;
-        }
-        console.error('Error saving reviewed images:', err);
-        this.saveError = err.message || 'Failed to save images to the selected folder.';
-        this.cdr.detectChanges();
-      });
+      if (isPolyp) {
+        trueCount++;
+      } else {
+        falseCount++;
+      }
     }
+
+    this.ngZone.run(() => {
+      this.savedTrueCount = trueCount;
+      this.savedFalseCount = falseCount;
+      this.state = 'done';
+      this.isSaving = false;
+      this.cdr.detectChanges();
+    });
+
+  } catch (err: any) {
+    this.ngZone.run(() => {
+      this.isSaving = false;
+      if (err?.name === 'AbortError') {
+        this.cdr.detectChanges();
+        return;
+      }
+      console.error('Error saving reviewed images:', err);
+      this.saveError = err.message || 'Failed to save images to the selected folder.';
+      this.cdr.detectChanges();
+    });
   }
+}
+
+/** Creates a solid black mask of the same size as the given base64 image */
+private async createEmptyMaskBlob(originalBase64: string): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      canvas.toBlob(
+        (blob) => (blob ? resolve(blob) : reject(new Error('Failed to create empty mask'))),
+        'image/jpeg',
+        0.9
+      );
+    };
+    img.onerror = () => reject(new Error('Failed to load image for empty mask'));
+    img.src = originalBase64.startsWith('data:')
+      ? originalBase64
+      : `data:image/jpeg;base64,${originalBase64}`;
+  });
+}
 
   private base64ToBlob(base64: string, mimeType: string): Blob {
     const byteChars = atob(base64);

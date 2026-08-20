@@ -1,7 +1,14 @@
 <div class="page-wrapper">
 
-  <!-- Shared page header (identical structure to image-upload / video-upload / live-stream) -->
+  <!-- Shared page header -->
   <div class="upload-header-container">
+    <a routerLink="/" class="home-btn" title="Back to Dashboard">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+    </a>
+
     <h1 class="upload-header">Review <span>AI Detections</span></h1>
   </div>
 
@@ -162,10 +169,7 @@
         >
       </label>
 
-      <p class="hint" *ngIf="supportsFileSystemAccess">
-        Enter a folder name, then pick <strong>Desktop</strong> (or any parent location).
-        The folder will be created <strong>directly</strong> there, with a <strong>true</strong> and a <strong>false</strong> subfolder inside it.
-      </p>
+      <div></div>
 
       <p class="hint warning" *ngIf="!supportsFileSystemAccess">
         Your browser doesn't support choosing a save folder directly. Please use Chrome or Edge.
@@ -195,15 +199,15 @@
 
   </div>
 
-  <!-- Shared site footer (identical structure to image-upload / video-upload / live-stream) -->
-<footer class="site-footer">
+  <!-- Shared site footer -->
+  <footer class="site-footer">
     <div class="footer-content footer-centered">
-        <div class="footer-branding">
-            <img src="assets/images/colonScopy.png" alt="Colonoscopy Logo" class="footer-logo-img">
-            <span class="footer-title">Early Detection AI</span>
-        </div>
+      <div class="footer-branding">
+        <img src="assets/images/colonScopy.png" alt="Colonoscopy Logo" class="footer-logo-img">
+        <span class="footer-title">Early Detection AI</span>
+      </div>
     </div>
     <div class="footer-bottom">&copy; 2025 Early Detection AI. All rights reserved.</div>
-</footer>
+  </footer>
 
-</div>  
+</div>

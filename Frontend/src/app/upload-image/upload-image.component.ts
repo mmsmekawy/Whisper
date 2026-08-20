@@ -1,5 +1,5 @@
 import { Component, ElementRef, ViewChild, AfterViewInit, OnDestroy, ViewEncapsulation } from '@angular/core';
-
+import { RouterLink } from '@angular/router';
 /**
  * Ported 1:1 from the original inline <script> ComparisonSlider class.
  * It still builds its DOM manually (not via Angular templates) because
@@ -106,6 +106,7 @@ class ComparisonSlider {
 @Component({
   selector: 'app-upload-image',
   templateUrl: './upload-image.component.html',
+  imports: [RouterLink],
   styleUrls: ['./upload-image.component.css'],
   // Disabled so CSS (.cs-container, .cs-colored-wrapper, .cs-divider, .cs-image, etc.)
   // applies to the ComparisonSlider's manually-created DOM nodes, which never receive

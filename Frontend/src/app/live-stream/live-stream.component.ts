@@ -1,8 +1,9 @@
 import { Component, ElementRef, ViewChild, AfterViewInit, OnDestroy } from '@angular/core';
-
+import { RouterLink } from '@angular/router';
 @Component({
   selector: 'app-live-stream',
   templateUrl: './live-stream.component.html',
+  imports: [RouterLink],
   styleUrls: ['./live-stream.component.css']
 })
 export class LiveStreamComponent implements AfterViewInit, OnDestroy {

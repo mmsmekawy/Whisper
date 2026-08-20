@@ -2,11 +2,11 @@ import { Component, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
 import { ReportService } from '../../services/report-service';
-
+import { RouterLink } from '@angular/router';
 @Component({
   selector: 'app-report',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule,RouterLink],
   templateUrl: './report.component.html',
   styleUrls: ['./report.component.css']
 })

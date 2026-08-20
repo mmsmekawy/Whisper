@@ -10,6 +10,7 @@ import {
   AfterViewInit,
   ViewEncapsulation 
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -166,7 +167,7 @@ declare global {
 @Component({
   selector: 'app-review',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule,RouterLink],
   templateUrl: './review.component.html',
   styleUrls: ['./review.component.css'],
   encapsulation: ViewEncapsulation.None

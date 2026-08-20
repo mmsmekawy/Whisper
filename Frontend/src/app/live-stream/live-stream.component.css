@@ -388,3 +388,45 @@ body.dark .upload-header,
 body.dark .footer-title {
   color: #ffffff !important;
 }
+/* ---------- Home button dark mode / theme fixes ---------- */
+.home-btn {
+    position: absolute;
+    left: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.875rem;
+    background-color: transparent;
+    color: inherit;
+    border: 1px solid currentColor;
+    border-radius: 0.375rem;
+    text-decoration: none;
+    font-weight: 500;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.home-btn svg {
+    stroke: currentColor;
+}
+
+.home-btn:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    transform: translateY(-1px);
+}
+
+/* Force white text, border, and SVG stroke for the home icon in dark mode */
+:host-context(body.dark) .home-btn,
+body.dark .home-btn {
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+:host-context(body.dark) .home-btn svg,
+body.dark .home-btn svg {
+    stroke: #ffffff !important;
+}
+
+:host-context(body.dark) .home-btn:hover,
+body.dark .home-btn:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+}

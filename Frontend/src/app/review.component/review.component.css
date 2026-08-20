@@ -515,3 +515,8 @@ body.dark .upload-header,
 body.dark .footer-title {
   color: #ffffff !important;
 }
+/* Fix home icon color in dark theme */
+body.dark .home-btn svg,
+:host-context(body.dark) .home-btn svg {
+  stroke: #ffffff;
+}

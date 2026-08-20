@@ -1,43 +1,73 @@
-/* Root page: full height, no horizontal overflow */
+/* =========================================================
+   Review page — now themed off the global CSS variables
+   (--bg, --card-bg, --card-border, --title, --muted, etc.)
+   defined in the global stylesheet. Works in both light and
+   dark mode automatically.
+
+   Structural note: this page is expected to be rendered
+   inside the shared <div class="page-wrapper"> ... </div>
+   with .upload-header-container above it and .site-footer
+   below it, exactly like image-upload / video-upload /
+   live-stream. See the updated .html for the markup.
+   ========================================================= */
 .review-page {
   width: 100%;
   max-width: 100%;
-  min-height: 100vh;
+  flex: 1;
   margin: 0 auto;
-  padding: 16px 16px 0;
+  padding: 0 16px 16px;
   box-sizing: border-box;
   overflow-x: hidden;
   display: flex;
   flex-direction: column;
+  align-items: center;        /* horizontal centering */
+  justify-content: center;    /* vertical centering for short content (state cards) */
+  color: var(--text);
+  min-height: 0;              /* important for flex children */
 }
 
-.review-header {
+/* Full-width children still opt out of the centering */
+.review-subheader,
+.review-container {
+  width: 100%;
+  align-self: stretch;
+}
+
+/* Small subheader row that sits under the shared .upload-header
+   (frame count + scanning status + the blue-overlay toggle) */
+.review-subheader {
   text-align: center;
   margin-bottom: 12px;
   flex-shrink: 0;
 }
 
-.review-header h1 {
-  margin: 0 0 4px;
-  font-size: 1.5rem;
-}
-
-.review-header p {
+.review-subheader p {
   margin: 0;
   font-size: 14px;
-  color: #64748b;
+  color: var(--muted);
 }
 
-/* ---------- Idle / status / error / save / done containers ---------- */
+/* ---------- Idle / status / error / save / done "screens" ---------- */
+/* Each one is now a card so it reads consistently with the rest
+   of the theme instead of floating on the bare page background. */
 
-.idle-container,
-.status-container {
+.state-card {
   display: flex;
   flex-direction: column;
   align-items: center;
+  align-self: center;
   gap: 12px;
-  padding: 60px 20px;
+  padding: 48px 24px;
   text-align: center;
+  margin: auto;               /* centers both axes when parent has free space */
+  max-width: 520px;
+  width: 100%;
+  background: var(--card-bg);
+  color: var(--card-text);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px var(--hover-shadow);
+  box-sizing: border-box;
 }
 
 .idle-icon,
@@ -49,8 +79,8 @@
 .spinner {
   width: 32px;
   height: 32px;
-  border: 3px solid #e0e0e0;
-  border-top-color: #3b82f6;
+  border: 3px solid var(--card-border);
+  border-top-color: var(--icon-bg);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -60,28 +90,40 @@
 }
 
 .primary-btn {
-  background: #3b82f6;
-  color: white;
+  background: var(--icon-bg);
+  color: var(--icon-color);
   border: none;
   border-radius: 8px;
   padding: 10px 20px;
   font-size: 15px;
   cursor: pointer;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.primary-btn:hover:not(:disabled) {
+  box-shadow: 0 0 0 3px var(--hover-shadow);
 }
 
 .primary-btn:disabled {
-  background: #a5c4f5;
+  background: var(--card-border);
+  color: var(--muted);
   cursor: not-allowed;
 }
 
 .secondary-btn {
-  background: #f1f5f9;
-  color: #334155;
-  border: 1px solid #cbd5e1;
+  background: var(--toggle-bg);
+  color: var(--text);
+  border: 1px solid var(--toggle-border);
   border-radius: 8px;
   padding: 10px 20px;
   font-size: 15px;
   cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.secondary-btn:hover:not(:disabled) {
+  border-color: var(--hover-border);
+  box-shadow: 0 0 0 3px var(--hover-shadow);
 }
 
 .secondary-btn:disabled {
@@ -95,7 +137,7 @@
 }
 
 .hint {
-  color: #64748b;
+  color: var(--muted);
   font-size: 13px;
   max-width: 420px;
 }
@@ -109,16 +151,18 @@
   flex-direction: column;
   gap: 6px;
   font-size: 14px;
-  color: #334155;
+  color: var(--card-text);
   width: 100%;
   max-width: 360px;
 }
 
 .folder-input {
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--card-border);
   border-radius: 6px;
   padding: 8px 10px;
   font-size: 14px;
+  background: var(--card-bg);
+  color: var(--card-text);
 }
 
 /* ---------- Review layout: grid + fixed bottom bar ---------- */
@@ -132,7 +176,6 @@
   box-sizing: border-box;
 }
 
-/* Scrollable area for the cards only */
 .frame-grid-wrapper {
   flex: 1;
   min-height: 0;
@@ -140,7 +183,9 @@
   overflow-x: hidden;
   width: 100%;
   box-sizing: border-box;
-  padding-bottom: 8px;
+  /* Extra bottom padding reserves space so the last row of cards
+     isn't hidden behind the fixed .bottom-bar below. */
+  padding-bottom: 140px;
 }
 
 .frame-grid {
@@ -149,6 +194,7 @@
   gap: 12px;
   width: 100%;
   box-sizing: border-box;
+  justify-content: center;      /* centers incomplete rows */
 }
 
 @media (max-width: 1400px) {
@@ -168,13 +214,14 @@
 }
 
 .frame-card {
-  border: 2px solid #e2e8f0;
+  border: 2px solid var(--card-border);
   border-radius: 10px;
   padding: 8px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  background: #fff;
+  background: var(--card-bg);
+  color: var(--card-text);
   transition: border-color 0.15s ease;
   min-width: 0;
   box-sizing: border-box;
@@ -191,7 +238,7 @@
 .frame-card-loading {
   align-items: center;
   justify-content: center;
-  color: #64748b;
+  color: var(--muted);
   font-size: 12px;
   min-height: 140px;
 }
@@ -201,7 +248,7 @@
   justify-content: space-between;
   gap: 4px;
   font-size: 10px;
-  color: #64748b;
+  color: var(--muted);
   flex-wrap: wrap;
 }
 
@@ -214,8 +261,9 @@
 .false-button {
   flex: 1;
   border-radius: 6px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
+  border: 1px solid var(--card-border);
+  background: var(--toggle-bg);
+  color: var(--text);
   padding: 6px 4px;
   font-size: 12px;
   cursor: pointer;
@@ -224,29 +272,45 @@
 
 .true-button.active {
   background: #22c55e;
-  color: white;
+  color: #ffffff;
   border-color: #22c55e;
 }
 
 .false-button.active {
   background: #ef4444;
-  color: white;
+  color: #ffffff;
   border-color: #ef4444;
 }
 
-/* ---------- Fixed bottom bar ---------- */
+/* ---------- Fixed bottom bar, wrapped as a card ---------- */
+/* This is the card that holds pagination + the
+   "Finish Review & Save" button. */
 
 .bottom-bar {
-  flex-shrink: 0;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
   width: 100%;
   box-sizing: border-box;
-  background: #fff;
-  border-top: 1px solid #e2e8f0;
-  padding: 12px 0 16px;
+  background: var(--card-bg);
+  color: var(--card-text);
+  border: 1px solid var(--card-border);
+  border-bottom: none;
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -2px 10px var(--hover-shadow);
+  padding: 14px 16px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
+}
+
+/* Reserve space so the last row of cards isn't hidden behind
+   the now-fixed bottom bar. */
+.frame-grid-wrapper {
+  padding-bottom: 140px;
 }
 
 .pagination {
@@ -264,7 +328,7 @@
 
 .page-indicator {
   font-size: 14px;
-  color: #334155;
+  color: var(--card-text);
   font-weight: 500;
   text-align: center;
 }
@@ -273,7 +337,7 @@
   display: block;
   font-size: 12px;
   font-weight: 400;
-  color: #64748b;
+  color: var(--muted);
   margin-top: 2px;
 }
 
@@ -285,7 +349,7 @@
 }
 
 .review-footer small {
-  color: #64748b;
+  color: var(--muted);
   font-size: 12px;
 }
 
@@ -384,6 +448,7 @@
 .cs-label-right {
   right: 4px;
 }
+
 /* ---------- Blue overlay toggle ---------- */
 
 .overlay-toggle {
@@ -400,7 +465,17 @@
 }
 
 .toggle-btn.active {
-  background: #3b82f6;
-  color: white;
-  border-color: #3b82f6;
+  background: var(--icon-bg);
+  color: var(--icon-color);
+  border-color: var(--icon-bg);
+}
+
+/* Light theme only: the toggle blends into the page without a
+   stronger border, so give it a clearly visible outline. */
+body:not(.dark) .toggle-btn {
+  border: 1.5px solid var(--title);
+}
+
+body:not(.dark) .toggle-btn.active {
+  border-color: var(--icon-bg);
 }

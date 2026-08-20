@@ -1,190 +1,209 @@
-<div class="review-page">
+<div class="page-wrapper">
 
-    <div class="review-header">
-    <h1>Review AI Detections</h1>
-    <p *ngIf="state === 'reviewing' && images.length > 0">
-      {{ images.length }} frame(s) found, {{ reviewedCount }} reviewed
-      <span *ngIf="!processingComplete"> (still scanning video...)</span>
-    </p>
-
-    <!-- Blue overlay toggle (only visible while reviewing) -->
-    <div class="overlay-toggle" *ngIf="state === 'reviewing' && images.length > 0">
-      <button
-        class="secondary-btn toggle-btn"
-        [class.active]="showBlueOverlay"
-        (click)="toggleBlueOverlay()"
-      >
-        {{ showBlueOverlay ? '🔵 Blue overlay ON' : '⬜ Blue overlay OFF' }}
-      </button>
-    </div>
+  <!-- Shared page header (identical structure to image-upload / video-upload / live-stream) -->
+  <div class="upload-header-container">
+    <h1 class="upload-header">Review <span>AI Detections</span></h1>
   </div>
 
-  <!-- Hidden file input, always present so triggerUpload() can click it -->
-  <input
-    #videoFileInput
-    type="file"
-    accept="video/*"
-    style="display:none;"
-    (change)="onFileSelected($event)"
-  >
+  <div class="review-page">
 
-  <!-- IDLE / start -->
-  <div class="idle-container" *ngIf="state === 'idle'">
-    <div class="idle-icon">🎥</div>
-    <p>Upload an endoscopy video to generate AI-detected frames for review.</p>
-    <button class="primary-btn" (click)="triggerUpload()">Upload Video</button>
-  </div>
+    <!-- Frame count / scanning status / blue-overlay toggle -->
+    <div class="review-subheader">
+      <p *ngIf="state === 'reviewing' && images.length > 0">
+        {{ images.length }} frame(s) found, {{ reviewedCount }} reviewed
+        <span *ngIf="!processingComplete"> (still scanning video...)</span>
+      </p>
 
-  <!-- PROCESSING (before the first detection has arrived) -->
-  <div class="status-container" *ngIf="state === 'processing'">
-    <div class="spinner"></div>
-    <p>Scanning video for polyps...</p>
-    <small>The first detection will show up here as soon as it's found.</small>
-  </div>
-
-  <!-- ERROR -->
-  <div class="status-container error-container" *ngIf="state === 'error'">
-    <div class="error-icon">⚠️</div>
-    <p>{{ error }}</p>
-    <button class="secondary-btn" (click)="reviewAnotherVideo()">Try Again</button>
-  </div>
-
-  <!-- REVIEWING -->
-  <div class="review-container" *ngIf="state === 'reviewing'">
-
-    <!-- Scrollable grid area (vertical only) -->
-    <div class="frame-grid-wrapper">
-      <div class="frame-grid">
-        <div
-          class="frame-card"
-          *ngFor="let frame of paginatedImages"
-          [class.decided-true]="frame.decision === 'true'"
-          [class.decided-false]="frame.decision === 'false'"
+      <div class="overlay-toggle" *ngIf="state === 'reviewing' && images.length > 0">
+        <button
+          class="secondary-btn toggle-btn"
+          [class.active]="showBlueOverlay"
+          (click)="toggleBlueOverlay()"
         >
+          {{ showBlueOverlay ? '🔵 Blue overlay ON' : '⬜ Blue overlay OFF' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Hidden file input, always present so triggerUpload() can click it -->
+    <input
+      #videoFileInput
+      type="file"
+      accept="video/*"
+      style="display:none;"
+      (change)="onFileSelected($event)"
+    >
+
+    <!-- IDLE / start -->
+    <div class="state-card idle-container" *ngIf="state === 'idle'">
+      <div class="idle-icon">🎥</div>
+      <p>Upload an endoscopy video to generate AI-detected frames for review.</p>
+      <button class="primary-btn" (click)="triggerUpload()">Upload Video</button>
+    </div>
+
+    <!-- PROCESSING (before the first detection has arrived) -->
+    <div class="state-card status-container" *ngIf="state === 'processing'">
+      <div class="spinner"></div>
+      <p>Scanning video for polyps...</p>
+      <small>The first detection will show up here as soon as it's found.</small>
+    </div>
+
+    <!-- ERROR -->
+    <div class="state-card status-container error-container" *ngIf="state === 'error'">
+      <div class="error-icon">⚠️</div>
+      <p>{{ error }}</p>
+      <button class="secondary-btn" (click)="reviewAnotherVideo()">Try Again</button>
+    </div>
+
+    <!-- REVIEWING -->
+    <div class="review-container" *ngIf="state === 'reviewing'">
+
+      <!-- Scrollable grid area (vertical only) -->
+      <div class="frame-grid-wrapper">
+        <div class="frame-grid">
           <div
-            class="slider-host"
-            #sliderContainer
-            [attr.data-frame-number]="frame.frame_number"
-          ></div>
+            class="frame-card"
+            *ngFor="let frame of paginatedImages"
+            [class.decided-true]="frame.decision === 'true'"
+            [class.decided-false]="frame.decision === 'false'"
+          >
+            <div
+              class="slider-host"
+              #sliderContainer
+              [attr.data-frame-number]="frame.frame_number"
+            ></div>
 
-          <div class="frame-info">
-            <span>Frame {{ frame.frame_number }}</span>
-            <span>{{ frame.timestamp }}s</span>
-            <span>{{ frame.detection_count }} detection(s)</span>
+            <div class="frame-info">
+              <span>Frame {{ frame.frame_number }}</span>
+              <span>{{ frame.timestamp }}s</span>
+              <span>{{ frame.detection_count }} detection(s)</span>
+            </div>
+
+            <div class="frame-buttons">
+              <button
+                class="true-button small"
+                [class.active]="frame.decision === 'true'"
+                (click)="markTrue(frame)"
+              >
+                👍 True
+              </button>
+              <button
+                class="false-button small"
+                [class.active]="frame.decision === 'false'"
+                (click)="markFalse(frame)"
+              >
+                👎 False
+              </button>
+            </div>
           </div>
 
-          <div class="frame-buttons">
-            <button
-              class="true-button small"
-              [class.active]="frame.decision === 'true'"
-              (click)="markTrue(frame)"
-            >
-              👍 True
-            </button>
-            <button
-              class="false-button small"
-              [class.active]="frame.decision === 'false'"
-              (click)="markFalse(frame)"
-            >
-              👎 False
-            </button>
+          <!-- Loading card only on last page while still scanning -->
+          <div class="frame-card frame-card-loading" *ngIf="!processingComplete && isLastPage">
+            <div class="spinner"></div>
+            <span>Scanning for more...</span>
           </div>
-        </div>
-
-        <!-- Loading card only on last page while still scanning -->
-        <div class="frame-card frame-card-loading" *ngIf="!processingComplete && isLastPage">
-          <div class="spinner"></div>
-          <span>Scanning for more...</span>
         </div>
       </div>
-    </div>
 
-    <!-- Fixed bottom bar: pagination + finish -->
-    <div class="bottom-bar">
-      <div class="pagination" *ngIf="images.length > 0">
-        <button
-          class="secondary-btn pagination-btn"
-          [disabled]="!canGoPrev"
-          (click)="prevPage()"
-        >
-          ← Previous
-        </button>
+      <!-- Bottom bar card: pagination + finish button -->
+      <div class="bottom-bar">
+        <div class="pagination" *ngIf="images.length > 0">
+          <button
+            class="secondary-btn pagination-btn"
+            [disabled]="!canGoPrev"
+            (click)="prevPage()"
+          >
+            ← Previous
+          </button>
 
-        <span class="page-indicator">
-          Page {{ currentPage }} of {{ totalPages }}
-          <span class="page-range">
-            ({{ (currentPage - 1) * pageSize + 1 }}–{{ (currentPage - 1) * pageSize + paginatedImages.length }} of {{ images.length }})
+          <span class="page-indicator">
+            Page {{ currentPage }} of {{ totalPages }}
+            <span class="page-range">
+              ({{ (currentPage - 1) * pageSize + 1 }}–{{ (currentPage - 1) * pageSize + paginatedImages.length }} of {{ images.length }})
+            </span>
           </span>
-        </span>
 
-        <button
-          class="secondary-btn pagination-btn"
-          [disabled]="!canGoNext"
-          (click)="nextPage()"
-        >
-          Next →
-        </button>
+          <button
+            class="secondary-btn pagination-btn"
+            [disabled]="!canGoNext"
+            (click)="nextPage()"
+          >
+            Next →
+          </button>
+        </div>
+
+        <div class="review-footer">
+          <button
+            class="primary-btn"
+            [disabled]="!processingComplete || reviewedCount === 0"
+            (click)="proceedToSave()"
+          >
+            Finish Review &amp; Save
+          </button>
+          <small *ngIf="!processingComplete">Finishes once the whole video has been scanned.</small>
+          <small *ngIf="processingComplete && reviewedCount === 0">Mark at least one frame True or False first.</small>
+        </div>
       </div>
 
-      <div class="review-footer">
-        <button
-          class="primary-btn"
-          [disabled]="!processingComplete || reviewedCount === 0"
-          (click)="proceedToSave()"
-        >
-          Finish Review &amp; Save
-        </button>
-        <small *ngIf="!processingComplete">Finishes once the whole video has been scanned.</small>
-        <small *ngIf="processingComplete && reviewedCount === 0">Mark at least one frame True or False first.</small>
-      </div>
     </div>
-
-  </div>
 
     <!-- SAVING -->
-  <div class="status-container save-container" *ngIf="state === 'saving'">
-    <h2>Review complete</h2>
-    <p>{{ reviewedCount }} of {{ images.length }} images reviewed. Choose where to save the results.</p>
+    <div class="state-card save-container" *ngIf="state === 'saving'">
+      <h2>Review complete</h2>
+      <p>{{ reviewedCount }} of {{ images.length }} images reviewed. Choose where to save the results.</p>
 
-    <label class="folder-label">
-      Results folder name
-      <input
-        type="text"
-        class="folder-input"
-        placeholder="e.g. Patient_1024_Review"
-        [(ngModel)]="folderName"
+      <label class="folder-label">
+        Results folder name
+        <input
+          type="text"
+          class="folder-input"
+          placeholder="e.g. Patient_1024_Review"
+          [(ngModel)]="folderName"
+        >
+      </label>
+
+      <p class="hint" *ngIf="supportsFileSystemAccess">
+        Enter a folder name, then pick <strong>Desktop</strong> (or any parent location).
+        The folder will be created <strong>directly</strong> there, with a <strong>true</strong> and a <strong>false</strong> subfolder inside it.
+      </p>
+
+      <p class="hint warning" *ngIf="!supportsFileSystemAccess">
+        Your browser doesn't support choosing a save folder directly. Please use Chrome or Edge.
+      </p>
+
+      <div class="error-message" *ngIf="saveError">{{ saveError }}</div>
+
+      <button
+        class="primary-btn"
+        (click)="chooseFolderAndSave()"
+        [disabled]="!supportsFileSystemAccess || isSaving || !folderName.trim()"
       >
-    </label>
+        {{ isSaving ? 'Saving…' : 'Choose Location & Save' }}
+      </button>
+    </div>
 
-    <p class="hint" *ngIf="supportsFileSystemAccess">
-      Enter a folder name, then pick <strong>Desktop</strong> (or any parent location).
-      The folder will be created <strong>directly</strong> there, with a <strong>true</strong> and a <strong>false</strong> subfolder inside it.
-    </p>
+    <!-- DONE -->
+    <div class="state-card done-container" *ngIf="state === 'done'">
+      <div class="success-icon">✅</div>
+      <h2>Saved successfully</h2>
+      <p>
+        {{ savedTrueCount }} true polyp image(s) and {{ savedFalseCount }} false positive image(s) saved
+        inside "{{ folderName }}".
+      </p>
+      <button class="primary-btn" (click)="reviewAnotherVideo()">Review Another Video</button>
+    </div>
 
-    <p class="hint warning" *ngIf="!supportsFileSystemAccess">
-      Your browser doesn't support choosing a save folder directly. Please use Chrome or Edge.
-    </p>
-
-    <div class="error-message" *ngIf="saveError">{{ saveError }}</div>
-
-        <button
-      class="primary-btn"
-      (click)="chooseFolderAndSave()"
-      [disabled]="!supportsFileSystemAccess || isSaving || !folderName.trim()"
-    >
-      {{ isSaving ? 'Saving…' : 'Choose Location & Save' }}
-    </button>
   </div>
 
-  <!-- DONE -->
-  <div class="status-container done-container" *ngIf="state === 'done'">
-    <div class="success-icon">✅</div>
-    <h2>Saved successfully</h2>
-    <p>
-      {{ savedTrueCount }} true polyp image(s) and {{ savedFalseCount }} false positive image(s) saved
-      inside "{{ folderName }}".
-    </p>
-    <button class="primary-btn" (click)="reviewAnotherVideo()">Review Another Video</button>
-  </div>
+  <!-- Shared site footer (identical structure to image-upload / video-upload / live-stream) -->
+<footer class="site-footer">
+    <div class="footer-content footer-centered">
+        <div class="footer-branding">
+            <img src="assets/images/colonScopy.png" alt="Colonoscopy Logo" class="footer-logo-img">
+            <span class="footer-title">Early Detection AI</span>
+        </div>
+    </div>
+    <div class="footer-bottom">&copy; 2025 Early Detection AI. All rights reserved.</div>
+</footer>
 
-</div>
+</div>  

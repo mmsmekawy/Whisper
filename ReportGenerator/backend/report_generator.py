@@ -1,3 +1,5 @@
+from sentence_transformers import SentenceTransformer
+from qdrant_client import QdrantClient
 from faster_whisper import WhisperModel
 from ollama import chat
 
@@ -6,6 +8,7 @@ from docx.shared import Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 import os
+import re
 
 print("Loading Whisper model...")
 
@@ -16,6 +19,37 @@ model = WhisperModel(
 )
 
 print("Whisper model loaded.")
+
+print("Loading BGE-M3...")
+
+embedding_model = SentenceTransformer("BAAI/bge-m3")
+
+print("BGE-M3 loaded.")
+
+print("Connecting to Qdrant...")
+
+qdrant_client = QdrantClient("http://localhost:6333")
+
+COLLECTION_NAME = "medical_report_phrases"
+
+print("Qdrant connected.")
+
+
+def search_medical_phrases(text, top_k=5):
+
+    query_vector = embedding_model.encode(
+        text,
+        normalize_embeddings=True
+    ).tolist()
+
+    results = qdrant_client.query_points(
+        collection_name=COLLECTION_NAME,
+        query=query_vector,
+        limit=top_k,
+        with_payload=True
+    )
+
+    return results.points
 
 
 def generate_report(audio_path):
@@ -64,10 +98,83 @@ Pyloric ring
     print("=" * 60)
     print(text)
 
-    prompt = f"""
+    # ============================================================
+    # SPLIT TRANSCRIPT INTO SENTENCES / MEDICAL FINDINGS
+    # ============================================================
+
+    text = re.sub(r"\s+", " ", text).strip()
+
+    text = re.sub(
+        r"\s+(?=number\s+(?:one|two|three|four|five|six|seven|eight|nine|ten)\b)",
+        "\n",
+        text,
+        flags=re.IGNORECASE
+    )
+
+    parts = re.split(
+        r"(?<=[.!?])\s+",
+        text
+    )
+
+    sentences = []
+
+    for part in parts:
+
+        part = part.strip()
+
+        if part:
+            sentences.append(part)
+
+    print()
+    print("=" * 60)
+    print("SPLIT SENTENCES / MEDICAL FINDINGS")
+    print("=" * 60)
+
+    for i, sentence in enumerate(sentences, start=1):
+        print(f"\n{i}. {sentence}")
+
+    # ============================================================
+    # RAG + QWEN FOR EACH SENTENCE / MEDICAL FINDING
+    # ============================================================
+
+    corrected_sentences = []
+
+    for sentence in sentences:
+
+        results = search_medical_phrases(
+            sentence,
+            top_k=5
+        )
+
+        rag_context = "\n".join(
+            result.payload.get("text", "")
+            for result in results
+            if result.payload
+        )
+
+        print()
+        print("=" * 60)
+        print("CURRENT SENTENCE")
+        print("=" * 60)
+        print(sentence)
+
+        print()
+        print("=" * 60)
+        print("RAG RESULTS")
+        print("=" * 60)
+
+        for i, result in enumerate(results, start=1):
+            print(f"\n#{i}  Score: {result.score:.4f}")
+            print(result.payload.get("text", ""))
+
+        prompt = f"""
 You are a medical transcription editor.
 
-Your ONLY task is to format the transcript.
+Your ONLY task is to correct obvious speech recognition mistakes in the transcript
+using the retrieved medical phrases as reference.
+
+The retrieved phrases come from previous medical reports.
+They are examples for correcting terminology, NOT additional findings.
 
 Rules:
 
@@ -76,49 +183,72 @@ Rules:
 3. Do NOT paraphrase.
 4. Do NOT improve the wording.
 5. Do NOT infer or guess missing information.
-6. Do NOT add any medical knowledge.
-7. Do NOT replace terms with synonyms.
-8. Preserve every medical statement exactly as dictated.
-9. The ONLY allowed changes are:
+6. Do NOT add medical findings.
+7. Do NOT add information just because it appears in the retrieved phrases.
+8. Do NOT replace terms with synonyms unless the transcript clearly contains an
+   obvious speech recognition error.
+9. Preserve every medical statement from the transcript.
+10. The retrieved phrases may only help identify obvious medical terminology errors.
+11. The ONLY allowed changes are:
    - Correct capitalization.
    - Correct punctuation.
-   - Correct obvious speech recognition mistakes (for example "colonscopy" → "colonoscopy").
+   - Correct obvious speech recognition mistakes.
    - Split the text into logical sections.
-10. NEVER add words that are not present in the transcript.
-11. NEVER explain anything.
-12. Return plain text only.
-13. No markdown.
-14. No **.
-15. No #.
-16. If the physician dictates numbered findings such as "number one", "number two", "first", "second", etc., convert them into:
+12. NEVER add words that are not supported by the transcript.
+13. NEVER explain anything.
+14. Return plain text only.
+15. No markdown.
+16. No **.
+17. No #.
+18. If the physician dictates numbered findings such as "number one", "number two",
+    "first", "second", etc., convert them into:
     1)
     2)
-    while preserving the original wording after the number.
+
+Retrieved medical phrases:
+
+{rag_context}
 
 Transcript:
 
-{text}
+{sentence}
 """
 
-    response = chat(
-        model="qwen2.5:7b",
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ]
+        response = chat(
+            model="qwen2.5:7b",
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ]
+        )
+
+        formatted_sentence = response.message.content.strip()
+
+        if formatted_sentence.startswith("```"):
+            formatted_sentence = formatted_sentence.split("\n", 1)[1]
+
+        if formatted_sentence.endswith("```"):
+            formatted_sentence = formatted_sentence[:-3]
+
+        formatted_sentence = formatted_sentence.strip()
+
+        print()
+        print("=" * 60)
+        print("FORMATTED SENTENCE")
+        print("=" * 60)
+        print(formatted_sentence)
+
+        corrected_sentences.append(formatted_sentence)
+
+    # ============================================================
+    # COMBINE CORRECTED SENTENCES
+    # ============================================================
+
+    formatted_report = "\n\n".join(
+        corrected_sentences
     )
-
-    formatted_report = response.message.content.strip()
-
-    if formatted_report.startswith("```"):
-        formatted_report = formatted_report.split("\n", 1)[1]
-
-    if formatted_report.endswith("```"):
-        formatted_report = formatted_report[:-3]
-
-    formatted_report = formatted_report.strip()
 
     print()
     print("=" * 60)

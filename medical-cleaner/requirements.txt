@@ -6,3 +6,5 @@ python-docx==1.2.0
 requests==2.34.2
 typing_extensions==4.16.0
 urllib3==2.7.0
+sentence-transformers
+qdrant-client

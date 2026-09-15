@@ -1,94 +1,43 @@
+version: '3.8'
+
 services:
-
-  # ============================================================
-  # Ollama + Qwen 2.5 7B
-  # ============================================================
-  ollama:
-    build:
-      context: ./ollama
-      dockerfile: Dockerfile
-
-    container_name: medical-ollama
-
-    ports:
-      - "11434:11434"
-
-    volumes:
-      # Keeps Qwen model persistent
-      - ollama_data:/root/.ollama
-
-    restart: unless-stopped
-
-
-  # ============================================================
-  # FastAPI Backend
-  # ============================================================
-  backend:
-    build:
-      context: ./ReportGenerator/backend
-      dockerfile: Dockerfile
-
-    container_name: medical-backend
-
-    ports:
-      - "8000:8000"
-
-    environment:
-      OLLAMA_URL: http://ollama:11434
-
-    depends_on:
-      - ollama
-
-    restart: unless-stopped
-
-
-  # ============================================================
-  # Medical Cleaner / DOCX Normalizer
-  # ============================================================
-  medical-cleaner:
-    build:
-      context: ./medical-cleaner
-      dockerfile: Dockerfile
-
-    container_name: medical-cleaner
-
-    environment:
-      OLLAMA_URL: http://ollama:11434/api/generate
-
-    volumes:
-      # DOCX files stay on your D: drive
-      - ./medical-cleaner/input:/app/input
-
-      # Generated JSON files stay on your D: drive
-      - ./medical-cleaner/output:/app/output
-
-    depends_on:
-      - ollama
-
-    restart: "no"
-
-
-  # ============================================================
-  # Angular Frontend
-  # ============================================================
+  # 1. Angular Frontend Service
   frontend:
-    build:
-      context: ./ReportGenerator/frontend
-      dockerfile: Dockerfile
-
-    container_name: medical-frontend
-
+    build: ./Frontend
     ports:
       - "4200:80"
-
     depends_on:
       - backend
 
-    restart: unless-stopped
+  # 2. FastAPI Backend Service (Whisper + Docx generation)
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    command: uvicorn server:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    volumes:
+      - ./backend/output:/app/output
+    depends_on:
+      - ollama
 
+  # 3. Colonoscopy Polyp Detection Service (with ffmpeg included)
+  colonoscopy:
+    build: ./colonoscopy-polyp-detection
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./colonoscopy-poly-detection:/app
 
-# ============================================================
-# Persistent Docker volume
-# ============================================================
+  # 4. Ollama Service (Automatically pulls qwen2.5:7b on first boot)
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    entrypoint: ["/bin/bash", "-c", "ollama serve & sleep 5 && ollama pull qwen2.5:7b && wait"]
+
 volumes:
   ollama_data:

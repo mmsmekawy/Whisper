@@ -1,10 +1,5 @@
 from faster_whisper import WhisperModel
-from ollama import Client
-import os
-
-ollama_client = Client(
-    host=os.getenv("OLLAMA_URL", "http://localhost:11434")
-)
+from ollama import chat
 # from jinja2 import Environment, FileSystemLoader
 # import webbrowser
 from docx import Document
@@ -102,7 +97,7 @@ Transcript:
 {text}
 """
 
-response = ollama_client.chat(
+response = chat(
     model="qwen2.5:7b",
     messages=[
         {

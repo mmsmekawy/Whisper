@@ -76,7 +76,7 @@ def search(request: SearchRequest):
     for result in results.points:
 
         # Ignore weak semantic matches
-        if result.score < 0.70:
+        if result.score < 0.50:
             continue
 
         payload = result.payload or {}

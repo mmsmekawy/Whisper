@@ -1,53 +1,57 @@
-<div class="dashboard"> 
- 
-  <header class="header"> 
-    <div class="header-brand"> 
-      <img class="logo" src="assets/images/logo.png" alt="EndoSight Logo"> 
-      <h1 class="title">EndoSight</h1> 
-    </div> 
- 
-    <button 
-      class="theme-toggle" 
-      type="button" 
-      (click)="toggleDarkMode()" 
-      [attr.aria-label]="themeService.isDarkMode() ? 'Switch to light mode' : 'Switch to dark mode'" 
-    > 
-      {{ themeService.isDarkMode() ? '☀️' : '🌙' }} 
-    </button> 
-  </header> 
- 
-  <section class="actions"> 
-    <button class="action-card" (click)="goToUploadVideo()"> 
-      <div class="card-icon">▶</div> 
-      <div class="card-text"> 
-        <strong>Analyze Video</strong> 
-        <span>Upload an endoscopy video</span> 
-      </div> 
-    </button> 
- 
-    <button class="action-card" (click)="goToUploadImage()"> 
-      <div class="card-icon">▣</div> 
-      <div class="card-text"> 
-        <strong>Analyze Image</strong> 
-        <span>Upload an endoscopy image</span> 
-      </div> 
-    </button> 
- 
-    <button class="action-card" (click)="goToLiveStream()"> 
-      <div class="card-icon">◉</div> 
-      <div class="card-text"> 
-        <strong>Live Stream</strong> 
-        <span>Start real-time analysis</span> 
-      </div> 
-    </button> 
- 
-    <button class="action-card" (click)="goToReview()"> 
-      <div class="card-icon">✓</div> 
-      <div class="card-text"> 
-        <strong>Review Results</strong> 
-        <span>Review AI detections</span> 
-      </div> 
-    </button> 
-  </section> 
- 
+<div class="dashboard">
+
+  <header class="header">
+    <div class="header-brand">
+      <img class="logo" src="assets/images/logo.png" alt="EndoSight Logo">
+      <h1 class="title">EndoSight</h1>
+    </div>
+
+    <button class="theme-toggle" type="button" (click)="toggleDarkMode()"
+      [attr.aria-label]="themeService.isDarkMode() ? 'Switch to light mode' : 'Switch to dark mode'">
+      {{ themeService.isDarkMode() ? '☀️' : '🌙' }}
+    </button>
+  </header>
+
+  <section class="actions">
+    <button class="action-card" (click)="goToUploadVideo()">
+      <div class="card-icon">▶</div>
+      <div class="card-text">
+        <strong>Analyze Video</strong>
+        <span>Upload an endoscopy video</span>
+      </div>
+    </button>
+
+    <button class="action-card" (click)="goToUploadImage()">
+      <div class="card-icon">▣</div>
+      <div class="card-text">
+        <strong>Analyze Image</strong>
+        <span>Upload an endoscopy image</span>
+      </div>
+    </button>
+
+    <button class="action-card" (click)="goToLiveStream()">
+      <div class="card-icon">◉</div>
+      <div class="card-text">
+        <strong>Live Stream</strong>
+        <span>Start real-time analysis</span>
+      </div>
+    </button>
+
+    <button class="action-card" (click)="goToReview()">
+      <div class="card-icon">✓</div>
+      <div class="card-text">
+        <strong>Review Results</strong>
+        <span>Review AI detections</span>
+      </div>
+    </button>
+    
+    <button class="action-card" (click)="goToReport()">
+      <div class="card-icon">✎</div>
+      <div class="card-text">
+        <strong>Generate Report</strong>
+        <span>Dictate and create a report</span>
+      </div>
+    </button>
+  </section>
+
 </div>

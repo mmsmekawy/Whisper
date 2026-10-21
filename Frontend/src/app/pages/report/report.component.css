@@ -1,133 +1,135 @@
-body {
-    margin: 0;
-    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-    background: #0d0d0d;
-    color: #ffffff;
-}
-
-.container {
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background:
-        radial-gradient(circle at top, #2a2a2a 0%, #111111 45%, #050505 100%);
-    padding: 30px;
+.report-main {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 20px 24px 40px;
 }
 
 .card {
-    width: 550px;
-    background: rgba(25, 25, 25, 0.9);
-    backdrop-filter: blur(15px);
-    border: 1px solid rgba(255, 193, 7, 0.15);
-    border-radius: 24px;
-    padding: 45px;
-    text-align: center;
-    box-shadow:
-        0 0 30px rgba(255, 193, 7, 0.08),
-        0 15px 50px rgba(0, 0, 0, 0.6);
-}
-
-h1 {
-    margin-top: 0;
-    color: #ffc107;
-    font-size: 34px;
-    letter-spacing: 1px;
+  width: 100%;
+  max-width: 560px;
+  background: var(--card-bg);
+  color: var(--card-text);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  padding: 40px;
+  text-align: center;
+  box-shadow: 0 6px 24px var(--hover-shadow);
 }
 
 .subtitle {
-    color: #b5b5b5;
-    margin-bottom: 35px;
-    font-size: 16px;
+  margin: 0 0 30px;
+  font-size: 0.95rem;
+  color: #344d70; /* card is light in both themes, so use fixed dark text */
 }
 
 .upload-section {
-    margin-bottom: 30px;
+  margin-bottom: 26px;
 }
 
 .filename {
-    margin-top: 18px;
-    color: #ffd54f;
-    font-weight: 500;
-    word-break: break-word;
+  margin-top: 14px;
+  font-weight: 600;
+  color: var(--card-text);
+  word-break: break-word;
 }
 
+/* ---------- Buttons ---------- */
 button {
-    border: none;
-    border-radius: 40px;
-    cursor: pointer;
-    transition: all .35s ease;
-    font-size: 16px;
-    font-weight: 600;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-.primary-btn {
-    background: linear-gradient(135deg, #ffc107, #ff9800);
-    color: #111;
-    padding: 15px 42px;
+.primary-btn,
+.success-btn {
+  background: var(--icon-bg);
+  color: var(--icon-color);
+  border: 2px solid var(--card-border);
+  padding: 14px 38px;
 }
 
-.primary-btn:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 10px 30px rgba(255, 193, 7, .45);
+.primary-btn:hover:not(:disabled),
+.success-btn:hover:not(:disabled) {
+  transform: translateY(-3px);
+  border-color: var(--hover-border);
+  box-shadow: 0 8px 20px var(--hover-shadow);
 }
 
 .secondary-btn {
-    background: #2c2c2c;
-    color: #ffffff;
-    padding: 13px 32px;
-    border: 1px solid #555;
+  background: transparent;
+  color: var(--card-text);
+  border: 2px solid var(--card-border);
+  padding: 12px 30px;
 }
 
-.secondary-btn:hover {
-    background: #3d3d3d;
-    border-color: #ffc107;
+.secondary-btn:hover:not(:disabled) {
+  border-color: var(--hover-border);
+  box-shadow: 0 4px 12px var(--hover-shadow);
 }
 
-.success-btn {
-    background: linear-gradient(135deg, #fdd835, #ffb300);
-    color: #111;
-    padding: 15px 42px;
+.back-btn {
+  display: block;
+  margin: 30px auto 0;
+  background: none;
+  border: none;
+  color: #344d70;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
-.success-btn:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 10px 30px rgba(255, 193, 7, .45);
+.back-btn:hover {
+  color: #0d1b4a;
+  text-decoration: underline;
 }
 
 button:disabled {
-    opacity: .5;
-    cursor: not-allowed;
-    transform: none;
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
+/* ---------- States ---------- */
 .loading {
-    margin-top: 35px;
+  margin-top: 30px;
+}
+
+.hint {
+  margin-top: 14px;
+  font-size: 0.85rem;
+  color: #344d70;
 }
 
 .spinner {
-    width: 60px;
-    height: 60px;
-    border: 6px solid rgba(255,255,255,.12);
-    border-top: 6px solid #ffc107;
-    border-radius: 50%;
-    margin: auto;
-    animation: spin 1s linear infinite;
+  width: 52px;
+  height: 52px;
+  border: 5px solid rgba(13, 27, 74, 0.15);
+  border-top-color: #0d1b4a;
+  border-radius: 50%;
+  margin: auto;
+  animation: spin 1s linear infinite;
 }
 
 .success {
-    margin-top: 35px;
-    color: #ffd54f;
-    font-weight: 600;
-    font-size: 18px;
+  margin-top: 30px;
+  color: #0d1b4a;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.success p {
+  margin: 0 0 14px;
+}
+
+.error {
+  margin-top: 20px;
+  color: #b3261e;
+  font-weight: 600;
 }
 
 @keyframes spin {
-    from {
-        transform: rotate(0deg);
-    }
-
-    to {
-        transform: rotate(360deg);
-    }
+  to { transform: rotate(360deg); }
 }

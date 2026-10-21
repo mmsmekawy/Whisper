@@ -1,67 +1,75 @@
-<div class="container">
+<div class="page-wrapper">
 
+  <div class="upload-header-container">
+    <h1 class="upload-header">Medical Report <span>Generator</span></h1>
+  </div>
+
+  <main class="report-main">
     <div class="card">
 
-        <h1>Medical Report Generator</h1>
+      <p class="subtitle">
+        Upload an audio recording and generate a formatted endoscopy report.
+      </p>
 
-        <p class="subtitle">
-            Upload an audio recording and generate a formatted endoscopy report.
-        </p>
+      <div class="upload-section">
 
-        <div class="upload-section">
-
-            <input
-                #fileInput
-                type="file"
-                accept=".mp3,.wav,.mpeg,.m4a"
-                hidden
-                (change)="onFileSelected($event)">
-
-            <button
-                class="secondary-btn"
-                (click)="fileInput.click()">
-
-                📁 Choose Audio File
-
-            </button>
-
-            <p class="filename" *ngIf="selectedFile">
-                {{ selectedFile.name }}
-            </p>
-
-        </div>
+        <input
+          #fileInput
+          type="file"
+          accept=".mp3,.wav,.mpeg,.m4a"
+          hidden
+          (change)="onFileSelected($event)">
 
         <button
-            class="primary-btn"
-            (click)="generateReport()"
-            [disabled]="loading">
-
-            Generate Report
-
+          type="button"
+          class="secondary-btn"
+          [disabled]="loading"
+          (click)="fileInput.click()">
+          📁 Choose Audio File
         </button>
 
-        <div class="loading" *ngIf="loading">
+        <p class="filename" *ngIf="selectedFile">
+          {{ selectedFile.name }}
+        </p>
 
-            <div class="spinner"></div>
+      </div>
 
-            <p>Processing audio... Please wait.</p>
+      <button
+        type="button"
+        class="primary-btn"
+        [disabled]="!selectedFile || loading"
+        (click)="generateReport()">
+        Generate Report
+      </button>
 
-        </div>
+      <div class="loading" *ngIf="loading">
+        <div class="spinner"></div>
+        <p class="hint">Processing audio... Please wait.</p>
+      </div>
 
-        <div class="success" *ngIf="reportReady">
+      <div class="success" *ngIf="reportReady">
+        <p>✓ Report Ready</p>
+        <button
+          type="button"
+          class="success-btn"
+          (click)="saveReport()">
+          Save Report
+        </button>
+      </div>
 
-            <!-- <h3>✔ Report Ready</h3> -->
-
-            <button
-                class="success-btn"
-                (click)="saveReport()">
-
-                Save Report
-
-            </button>
-
-        </div>
+      <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
 
     </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-content">
+      <div class="footer-branding">
+        <img class="footer-logo-img" src="assets/images/logo.png" alt="EndoSight Logo">
+        <span class="footer-title">EndoSight</span>
+      </div>
+    </div>
+    <div class="footer-bottom">© EndoSight</div>
+  </footer>
 
 </div>

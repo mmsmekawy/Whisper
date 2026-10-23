@@ -16,12 +16,16 @@ from fastapi.responses import (
     Response,
     StreamingResponse,
 )
+from pydantic import BaseModel
+from starlette.background import BackgroundTask
+from starlette.concurrency import run_in_threadpool
 from config import MODEL_PATH
 from services.image_service import process_image2
 from services.model_service import model_service
 from services.process_manager import process_manager
 from services.video_service import convert_to_playable_mp4
-from report_generator import generate_report
+from services.rag_service import rag_service
+from services.report_service import report_service
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -55,6 +59,14 @@ logger.info("Loading polyp detection model...")
 model_service.load()
 logger.info("Polyp detection model loaded.")
 
+logger.info("Loading RAG service...")
+rag_service.load()
+logger.info("RAG service loaded.")
+
+logger.info("Loading report service (Whisper)...")
+report_service.load()
+logger.info("Report service loaded.")
+
 def draw_bounding_boxes_only(original_image: np.ndarray, boxes: list) -> np.ndarray:
     """
     Draws green bounding boxes on a clean copy of the original frame
@@ -85,6 +97,8 @@ async def health_check():
         "model_loaded": model_service.is_loaded(),
         "model_file_exists": os.path.exists(MODEL_PATH),
         "device": model_service.get_device(),
+        "rag_loaded": rag_service.is_loaded(),
+        "report_service_loaded": report_service.is_loaded(),
     }
 
 @app.post("/api/process-image")
@@ -325,24 +339,42 @@ async def stream_review(session_id: str):
 
 @app.post("/generate-report")
 async def generate(audio: UploadFile = File(...)):
+    work_dir = tempfile.mkdtemp(prefix="report_", dir=TEMP_VIDEO_DIR)
     try:
         if not audio.filename:
             raise HTTPException(status_code=400, detail="No audio file provided")
-        os.makedirs("temp", exist_ok=True)
-        audio_path = os.path.join("temp", audio.filename)
+        audio_path = os.path.join(work_dir, os.path.basename(audio.filename))
         with open(audio_path, "wb") as buffer:
             shutil.copyfileobj(audio.file, buffer)
-        report_path = generate_report(audio_path)
+        report_path = await run_in_threadpool(
+            report_service.generate, audio_path, work_dir
+        )
         return FileResponse(
             report_path,
             media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             filename="report.docx",
+            background=BackgroundTask(shutil.rmtree, work_dir, ignore_errors=True),
         )
     except HTTPException:
+        shutil.rmtree(work_dir, ignore_errors=True)
         raise
     except Exception as e:
+        shutil.rmtree(work_dir, ignore_errors=True)
         logger.error(f"Report generation error: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Report generation failed: {str(e)}")
+
+class SearchRequest(BaseModel):
+    query: str
+    limit: int = 5
+
+@app.post("/api/rag/search")
+async def rag_search(request: SearchRequest):
+    try:
+        results = await run_in_threadpool(rag_service.search, request.query, request.limit)
+        return {"query": request.query, "results": results}
+    except Exception as e:
+        logger.error(f"RAG search error: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"RAG search failed: {str(e)}")
 
 @app.get("/")
 async def root():

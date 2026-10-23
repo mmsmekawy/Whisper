@@ -1,12 +1,15 @@
 from faster_whisper import WhisperModel
-from ollama import chat
-
+# from ollama import chat
+from openai import OpenAI
 from docx import Document
 from docx.shared import Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 import os
-
+client = OpenAI(
+    base_url="http://127.0.0.1:1234/v1",
+    api_key="lm-studio"
+)
 print("Loading Whisper model...")
 
 model = WhisperModel(
@@ -100,17 +103,29 @@ Transcript:
 {text}
 """
 
-    response = chat(
-        model="qwen2.5:7b",
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ]
+    # response = chat(
+    #     model="qwen2.5:7b",
+    #     messages=[
+    #         {
+    #             "role": "user",
+    #             "content": prompt
+    #         }
+    #     ]
+    # )
+
+    # formatted_report = response.message.content.strip()
+    response = client.chat.completions.create(
+    model="qwen2-7b-instruct",
+    messages=[
+        {
+            "role": "user",
+            "content": prompt
+        }
+    ],
+    temperature=0
     )
 
-    formatted_report = response.message.content.strip()
+    formatted_report = response.choices[0].message.content.strip()
 
     if formatted_report.startswith("```"):
         formatted_report = formatted_report.split("\n", 1)[1]

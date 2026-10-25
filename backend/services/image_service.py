@@ -1,94 +1,110 @@
+
 import cv2
 import numpy as np
-import torch
-import os
-import sys
-# sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "model"))
-from model.polyp_det import (
-    val_transform,
-    run_inference,
-)
 
+from model.polyp_det import predict_image
 from services.model_service import model_service
 from services.process_manager import process_manager
 
 
+DISPLAY_SIZE = (512, 512)
+
+
 def process_image2(image_array, session_id=None):
     """
-    Process image using the segmentation model.
-
-    Produces the polyp as a semi-transparent BLUE fill + GREEN bounding box.
-    Returns the ORIGINAL and COLORED images SEPARATELY (not merged with a
-    static line) so the frontend can render a draggable before/after slider.
+    Process an image using the new EndoSight model.
 
     Returns:
-        original_image, colored_image, boxes, mask
+        original_image: 512x512 BGR image
+        colored_image: 512x512 BGR image with blue segmentation overlay
+                       and green bounding boxes
+        boxes: list of bounding-box dictionaries
+        mask: 512x512 uint8 binary mask, values 0 or 255
     """
-
-    if not model_service.is_loaded():
-        raise Exception("Model not loaded. Please check if the model file exists.")
-
     try:
+        if not model_service.is_loaded():
+            raise RuntimeError(
+                "EndoSight model is not loaded. "
+                "Check model_service.load() during startup."
+            )
+
+        if image_array is None or not isinstance(image_array, np.ndarray):
+            raise ValueError("Invalid image input.")
+
+        if image_array.size == 0:
+            raise ValueError("The input image is empty.")
+
+        if len(image_array.shape) != 3 or image_array.shape[2] != 3:
+            raise ValueError("Expected a 3-channel BGR image.")
+
         if session_id and process_manager.is_cancelled(session_id):
-            raise Exception("Processing was cancelled")
+            raise RuntimeError("Processing was cancelled.")
 
-        if len(image_array.shape) == 3 and image_array.shape[2] == 3:
-            image_rgb = cv2.cvtColor(image_array, cv2.COLOR_BGR2RGB)
-        else:
-            image_rgb = image_array
-
-        image_resized = cv2.resize(image_rgb, (512, 512))
-
-        image_tensor = torch.from_numpy(image_resized).permute(2, 0, 1)
-        image_tensor = val_transform(image_tensor)
-
-        if session_id and process_manager.is_cancelled(session_id):
-            raise Exception("Processing was cancelled")
+        # Keep the original-resolution BGR image for model preprocessing.
+        original_bgr = image_array.copy()
 
         model = model_service.get_model()
         device = model_service.get_device()
 
-        pred_mask = run_inference(
-            model,
-            image_tensor,
-            device
+        # Uses checkpoint preprocessing, TTA, classification gate,
+        # threshold, and connected-component filtering.
+        prediction = predict_image(
+            model=model,
+            bgr=original_bgr,
+            device=device,
         )
 
         if session_id and process_manager.is_cancelled(session_id):
-            raise Exception("Processing was cancelled")
+            raise RuntimeError("Processing was cancelled.")
 
-        mask_np = pred_mask[0].cpu().numpy()
-        mask_uint8 = (mask_np * 255).astype(np.uint8)
-
-        mask_resized = cv2.resize(
-            mask_uint8,
-            (512, 512),
-            interpolation=cv2.INTER_NEAREST
+        # Resize only for display. Inference used the original input image.
+        original_image = cv2.resize(
+            original_bgr,
+            DISPLAY_SIZE,
+            interpolation=cv2.INTER_AREA,
         )
-        mask_bool = mask_resized > 127
 
-        # ---- Build the colored version: polyp filled BLUE (semi-transparent) ----
-        blue_bgr = (0, 0, 255)  # OpenCV BGR -> Blue
-        blue_layer = np.zeros_like(image_resized)
+        mask = cv2.resize(
+            prediction["mask_full"].astype(np.uint8),
+            DISPLAY_SIZE,
+            interpolation=cv2.INTER_NEAREST,
+        )
+
+        mask_uint8 = (mask > 0).astype(np.uint8) * 255
+        mask_bool = mask_uint8 > 0
+
+        # Blue segmentation overlay in OpenCV BGR color order.
+        blue_bgr = (255, 0, 0)
+        alpha = 0.65
+
+        blue_layer = np.zeros_like(original_image)
         blue_layer[:] = blue_bgr
 
-        alpha = 0.65  # opacity of the blue fill over the polyp
-        blended = cv2.addWeighted(image_resized, 1 - alpha, blue_layer, alpha, 0)
-        colored_image = image_resized.copy()
+        blended = cv2.addWeighted(
+            original_image,
+            1.0 - alpha,
+            blue_layer,
+            alpha,
+            0,
+        )
+
+        colored_image = original_image.copy()
         colored_image[mask_bool] = blended[mask_bool]
 
-        # ---- GREEN bounding boxes (drawn on the colored version only) ----
+        # Find connected regions and draw green bounding boxes.
         contours, _ = cv2.findContours(
-            mask_resized,
+            mask_uint8.copy(),
             cv2.RETR_EXTERNAL,
-            cv2.CHAIN_APPROX_SIMPLE
+            cv2.CHAIN_APPROX_SIMPLE,
         )
 
         boxes = []
-        green_bgr = (0, 255, 0)  # OpenCV BGR -> Green
+        green_bgr = (0, 255, 0)
 
         for contour in contours:
-            if cv2.contourArea(contour) <= 10:
+            contour_area = cv2.contourArea(contour)
+
+            if contour_area <= 10:
                 continue
 
             x, y, w, h = cv2.boundingRect(contour)
@@ -98,7 +114,7 @@ def process_image2(image_array, session_id=None):
                 (x, y),
                 (x + w, y + h),
                 green_bgr,
-                2
+                2,
             )
 
             boxes.append({
@@ -106,10 +122,8 @@ def process_image2(image_array, session_id=None):
                 "y": int(y),
                 "width": int(w),
                 "height": int(h),
-                "area": int(w * h)
+                "area": int(contour_area),
             })
-
-        original_image = image_resized.copy()
 
         return original_image, colored_image, boxes, mask_uint8
 

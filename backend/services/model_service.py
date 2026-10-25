@@ -1,11 +1,8 @@
+
 import os
-import sys
 import torch
 
-# Allow importing from /model
-# sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "model"))
-
-from model.polyp_det import example
+from model.endosight_model import EndoSight
 from config import MODEL_PATH, DEVICE
 
 
@@ -13,44 +10,61 @@ class ModelService:
     def __init__(self):
         self.device = DEVICE
         self.model = None
+        self.postproc = {}
+        self.bundle = None
 
     def load(self):
-        """Load the segmentation model."""
-
         print(f"Using device: {self.device}")
-        print("Loading polyp detection model...")
+        print("Loading EndoSight model...")
+
+        if not os.path.exists(MODEL_PATH):
+            raise FileNotFoundError(
+                f"Model file not found: {MODEL_PATH}"
+            )
 
         try:
-            self.model = example().to(self.device)
+            # Only load with weights_only=False for your own trusted file.
+            checkpoint = torch.load(
+                MODEL_PATH,
+                map_location=self.device,
+                weights_only=False
+            )
 
-            if not os.path.exists(MODEL_PATH):
-                raise FileNotFoundError(
-                    f"Model file not found:\n{MODEL_PATH}"
-                )
+            self.model = EndoSight(pretrained=False).to(self.device)
 
             self.model.load_state_dict(
-                torch.load(
-                    MODEL_PATH,
-                    map_location=self.device
-                )
+                checkpoint["state_dict"],
+                strict=True
             )
 
             self.model.eval()
 
-            print("✅ Model loaded successfully")
+            self.postproc = checkpoint.get("postproc", {})
+            self.bundle = checkpoint
 
-        except Exception as e:
-            print(f"❌ Error loading model: {e}")
+            print("EndoSight loaded successfully.")
+            print("Image size:", checkpoint.get("img_size"))
+            print("Postprocessing:", self.postproc)
+
+        except Exception:
             self.model = None
+            self.postproc = {}
+            self.bundle = None
+            raise
 
     def get_model(self):
         if self.model is None:
             raise RuntimeError("Model has not been loaded.")
-
         return self.model
 
     def get_device(self):
         return self.device
+
+    def get_postproc(self):
+        return self.postproc
+
+    def get_bundle(self):
+        return self.bundle
 
     def is_loaded(self):
         return self.model is not None

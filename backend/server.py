@@ -57,6 +57,7 @@ atexit.register(cleanup_temp_dir)
 
 logger.info("Loading polyp detection model...")
 model_service.load()
+# model_service.postproc["gate"] = 0.7
 logger.info("Polyp detection model loaded.")
 
 logger.info("Loading RAG service...")
@@ -120,34 +121,31 @@ async def process_image(image: UploadFile = File(...)):
         if colored_image is None:
             raise HTTPException(status_code=500, detail="Failed to process image")
         bbox_image = draw_bounding_boxes_only(original_image, boxes)
-        original_rgb = cv2.cvtColor(original_image, cv2.COLOR_BGR2RGB)
-        success, orig_buffer = cv2.imencode(".jpg", original_rgb, [cv2.IMWRITE_JPEG_QUALITY, 90])
 
+        # NOTE: images from process_image2 are already BGR, which is what
+        # cv2.imencode expects. Do NOT convert to RGB before encoding.
+        success, orig_buffer = cv2.imencode(".jpg", original_image, [cv2.IMWRITE_JPEG_QUALITY, 90])
         if not success:
             raise HTTPException(status_code=500, detail="Failed to encode original image")
         original_base64 = base64.b64encode(orig_buffer).decode("utf-8")
-        bbox_rgb = cv2.cvtColor(bbox_image, cv2.COLOR_BGR2RGB)
-        success, bbox_buffer = cv2.imencode(".jpg", bbox_rgb, [cv2.IMWRITE_JPEG_QUALITY, 90])
 
+        success, bbox_buffer = cv2.imencode(".jpg", bbox_image, [cv2.IMWRITE_JPEG_QUALITY, 90])
         if not success:
             raise HTTPException(status_code=500, detail="Failed to encode bbox image")
         bbox_base64 = base64.b64encode(bbox_buffer).decode("utf-8")
-        colored_rgb = cv2.cvtColor(colored_image, cv2.COLOR_BGR2RGB)
-        success, colored_buffer = cv2.imencode(".jpg", colored_rgb, [cv2.IMWRITE_JPEG_QUALITY, 90])
 
+        success, colored_buffer = cv2.imencode(".jpg", colored_image, [cv2.IMWRITE_JPEG_QUALITY, 90])
         if not success:
             raise HTTPException(status_code=500, detail="Failed to encode colored image")
         colored_base64 = base64.b64encode(colored_buffer).decode("utf-8")
+
         mask_base64 = None
-        
         if mask is not None:
-            if len(mask.shape) == 3:
-                mask_to_encode = cv2.cvtColor(mask, cv2.COLOR_BGR2RGB)
-            else:
-                mask_to_encode = mask
-            success, mask_buffer = cv2.imencode(".jpg", mask_to_encode, [cv2.IMWRITE_JPEG_QUALITY, 80])
+            # The mask is single-channel (0 or 255), so it can be encoded directly.
+            success, mask_buffer = cv2.imencode(".jpg", mask, [cv2.IMWRITE_JPEG_QUALITY, 80])
             if success:
                 mask_base64 = base64.b64encode(mask_buffer).decode("utf-8")
+
         return {
             "success": True,
             "original_image": original_base64,
@@ -289,20 +287,18 @@ async def stream_review(session_id: str):
                 if col_img is None or len(boxes) == 0:
                     continue
                 bbox_img = draw_bounding_boxes_only(orig_img, boxes)
-                orig_rgb = cv2.cvtColor(orig_img, cv2.COLOR_BGR2RGB)
-                bbox_rgb = cv2.cvtColor(bbox_img, cv2.COLOR_BGR2RGB)
-                col_rgb = cv2.cvtColor(col_img, cv2.COLOR_BGR2RGB)
-                _, orig_buf = cv2.imencode(".jpg", orig_rgb, [cv2.IMWRITE_JPEG_QUALITY, 85])
-                _, bbox_buf = cv2.imencode(".jpg", bbox_rgb, [cv2.IMWRITE_JPEG_QUALITY, 85])
-                _, col_buf = cv2.imencode(".jpg", col_rgb, [cv2.IMWRITE_JPEG_QUALITY, 85])
+
+                # Images are already BGR: encode directly, no RGB conversion.
+                _, orig_buf = cv2.imencode(".jpg", orig_img, [cv2.IMWRITE_JPEG_QUALITY, 85])
+                _, bbox_buf = cv2.imencode(".jpg", bbox_img, [cv2.IMWRITE_JPEG_QUALITY, 85])
+                _, col_buf = cv2.imencode(".jpg", col_img, [cv2.IMWRITE_JPEG_QUALITY, 85])
+
                 mask_base64 = None
                 if mask is not None:
-                    if len(mask.shape) == 3:
-                        mask_rgb = cv2.cvtColor(mask, cv2.COLOR_BGR2RGB)
-                    else:
-                        mask_rgb = mask
-                    _, mask_buf = cv2.imencode(".jpg", mask_rgb, [cv2.IMWRITE_JPEG_QUALITY, 80])
+                    # Single-channel mask: encode directly.
+                    _, mask_buf = cv2.imencode(".jpg", mask, [cv2.IMWRITE_JPEG_QUALITY, 80])
                     mask_base64 = base64.b64encode(mask_buf).decode("utf-8")
+
                 frame_payload = {
                     "filename": f"frame_{frame_number}.jpg",
                     "frame_number": frame_number,

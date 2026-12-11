@@ -1,12 +1,12 @@
-# EndoSight — AI-Assisted Endoscopy Report Generator
+# EndoSight — AI-Powered Endoscopy Analysis & Report Generation
 
 <p align="center">
-  <strong>From endoscopy voice notes to structured medical reports.</strong>
+  <strong>Computer Vision · Speech Recognition · Retrieval-Augmented Generation</strong>
   <br/>
-  An AI-powered reporting system designed to help clinicians turn spoken endoscopy findings into clear, structured, editable reports.
+  An AI-assisted endoscopy system combining polyp analysis with automated medical report generation.
   <br/><br/>
-  <a href="https://medreport-tawny.vercel.app">Live Demo</a>
-  ·
+  <a href="https://medreport-tawny.vercel.app">Live Report Generator</a>
+  &nbsp;·&nbsp;
   <a href="https://github.com/mmsmekawy/Whisper">GitHub Repository</a>
 </p>
 
@@ -14,174 +14,271 @@
 
 ## Overview
 
-**EndoSight** is an AI-assisted endoscopy reporting system that converts doctors' spoken findings into structured medical reports.
+**EndoSight** is an AI-powered endoscopy assistance system designed to support clinicians through two integrated capabilities:
 
-Instead of manually typing lengthy reports, clinicians can provide voice input, have it transcribed, and use AI to organize the information into a readable report.
+- **Computer Vision:** Analyzes endoscopic images, segments polyp regions, generates visual masks, and extracts bounding boxes.
+- **AI Report Generation:** Converts doctors' spoken findings into structured medical reports using speech recognition, retrieval-augmented generation, and large language models.
 
-The system is designed with a focus on:
+The system combines deep learning and full-stack development to reduce manual documentation effort and provide visual assistance during endoscopy analysis.
 
-- **Clinical usability:** Structured reports that are easy to review and edit.
-- **Local-first processing:** Supporting local AI inference to reduce dependence on external cloud services.
-- **Privacy:** Minimizing the need to send sensitive clinical information to third-party services.
-- **Reliability:** Avoiding unsupported medical claims and keeping the clinician in control of the final report.
+## System Architecture
 
-> AI-generated reports are drafts. The clinician reviews and approves the final medical documentation.
-
-## Key Features
-
-- **Speech-to-Text:** Transcribes spoken medical findings using Whisper Large-v3.
-- **Medical Report Generation:** Converts transcribed findings into structured reports using an LLM.
-- **Retrieval-Augmented Generation (RAG):** Retrieves relevant medical reference information to support report generation.
-- **Semantic Search:** Uses vector embeddings to retrieve relevant content.
-- **Human-in-the-Loop:** Allows the clinician to review and edit generated reports before finalization.
-- **Local AI Inference:** Supports running the AI pipeline locally, reducing cloud dependency.
-- **Web Interface:** Provides a user-friendly interface for interacting with the reporting workflow.
-
-## How It Works
-
-The system follows a multi-stage AI pipeline:
+EndoSight consists of two main AI pipelines connected through a web application.
 
 ```text
-       Doctor's Voice Input
-                |
-                v
-        Audio Processing
-                |
-                v
-        Whisper Large-v3
-          Speech-to-Text
-                |
-                v
-       Transcribed Findings
-                |
-                v
-        Text Processing
-                |
-                v
-       Medical RAG Pipeline
-                |
-          +-----+------+
-          |            |
-          v            v
-     Embeddings    Vector Search
-       bge-m3        Qdrant
-          |            |
-          +-----+------+
-                |
-                v
-        Retrieved Context
-                |
-                v
-          LLM Processing
-           Qwen2.5 7B
-                |
-                v
-       Structured Report
-                |
-                v
-       Doctor Review & Edit
-                |
-                v
-          Final Report
+                  ENDOSIGHT
+                      |
+          +-----------+-----------+
+          |                       |
+          v                       v
+   COMPUTER VISION          REPORT GENERATION
+          |                       |
+    Endoscopy Image           Doctor's Voice
+          |                       |
+          v                       v
+   ResNet Encoder             Speech-to-Text
+          |                    Whisper / Deepgram
+          v                       |
+     U-Net Decoder                v
+          |                  Transcript
+          v                       |
+   Polyp Segmentation             v
+          |                  RAG Pipeline
+          v                       |
+   Masks + Bounding Boxes         v
+                          LLM Report Generation
+                                  |
+                                  v
+                          Structured Report
 ```
 
-## AI & Technical Architecture
+### Application Architecture
 
-### 1. Speech Recognition
+| Layer | Technology | Responsibility |
+|---|---|---|
+| Frontend | Angular | User interface and application workflow |
+| Backend | Python, FastAPI | API endpoints and AI pipeline integration |
+| ASGI Server | Uvicorn | Serving the FastAPI application |
+| Computer Vision | PyTorch | Polyp segmentation and classification |
+| Speech Recognition | Whisper / Deepgram | Voice transcription |
+| LLM | Qwen2.5 7B | Medical report generation |
+| Embeddings | BGE-M3 | Semantic text embeddings |
+| Vector Database | Qdrant | Medical knowledge retrieval |
+| Local Inference | Ollama / LM Studio | Running local language models |
 
-The transcription component uses **Whisper Large-v3** to convert spoken medical findings into text.
+---
 
-The local inference configuration uses:
+# 1. Computer Vision — Polyp Detection & Segmentation
+
+EndoSight includes a deep-learning pipeline for analyzing endoscopic images and identifying polyp regions.
+
+## Model Architecture
+
+The segmentation model uses a multi-task architecture:
+
+**ResNet-30 Encoder + U-Net Decoder + Image-Level Classification Head**
+
+- **ResNet-30 Encoder:** Extracts hierarchical visual features from endoscopic images.
+- **U-Net Decoder:** Reconstructs spatial information and generates pixel-level polyp segmentation masks.
+- **Classification Head:** Predicts whether an image contains a polyp.
+
+The model combines image-level classification with pixel-level segmentation.
+
+### Dataset
+
+The Computer Vision pipeline uses the **Xavier dataset** for polyp analysis.
+
+### Inference Workflow
+
+1. An endoscopic image is provided as input.
+2. Image preprocessing and normalization are applied.
+3. The ResNet encoder extracts visual features.
+4. The U-Net decoder predicts a segmentation mask.
+5. The classification head provides an image-level prediction.
+6. Post-processing applies segmentation thresholds and removes small regions.
+7. Polyp contours are extracted and used to derive bounding boxes.
+8. The resulting masks and boxes are overlaid on the original image.
+
+### Visual Output
+
+The model provides:
+- Pixel-level segmentation masks outlining polyp boundaries.
+- Bounding boxes around segmented polyp regions.
+- Image-level polyp classification.
+
+### Model Configuration
+
+| Component | Configuration |
+|---|---|
+| Encoder | ResNet-30 |
+| Encoder Blocks | [2, 3, 6, 3] |
+| Block Type | BasicBlock |
+| Decoder | U-Net |
+| Additional Head | Image-level classification |
+| Input Resolution | 352 × 352 |
+| Test-Time Augmentation | Enabled |
+
+### Validation Metrics
+
+| Metric | Result |
+|---|---:|
+| Dice Score | 91.50% |
+| IoU | 85.76% |
+| Detection Recall | 99.32% |
+| Sensitivity | 91.46% |
+| Precision | 93.61% |
+| Specificity | 99.73% |
+
+*These are reported validation results for the trained model, not a claim of clinical validation.*
+
+---
+
+# 2. Speech Recognition Pipeline
+
+EndoSight converts doctors' spoken endoscopy findings into text that can be used for report generation.
+
+## Whisper Large-v3
+
+The local speech-recognition implementation uses:
 
 - Whisper Large-v3
-- CPU inference with INT8 quantization
-- English transcription configuration
-- Beam search decoding
+- CPU inference
+- INT8 quantization
+- Beam search with beam size 5
+- English transcription
+- Endoscopy-focused transcription context
 
-The goal is to provide a practical transcription workflow without requiring a dedicated GPU.
+The local inference approach allows transcription without relying on an external cloud transcription service.
 
-### 2. Retrieval-Augmented Generation (RAG)
+## Live Transcription
 
-The reporting pipeline uses RAG to retrieve relevant medical reference information before generating the report.
+A separate live transcription workflow uses:
 
-**Embedding Model:** BGE-M3  
-**Vector Database:** Qdrant
+- Deepgram Nova-3
+- WebSocket audio streaming
+- Interim and finalized transcription results
+- FastAPI backend integration
 
-The vector database stores embedded medical reference content and retrieves relevant passages based on the transcribed findings.
+The frontend receives transcript updates while the doctor speaks.
 
-This helps ground report generation in relevant reference material rather than relying exclusively on the language model's internal knowledge.
+---
 
-### 3. Language Model
+# 3. Retrieval-Augmented Generation (RAG)
 
-The local report-generation workflow uses **Qwen2.5 7B**.
+The RAG pipeline provides medical context to the language model during report generation.
 
-The LLM processes the transcription alongside retrieved context and generates a structured report.
+## Knowledge Base
 
-The generation workflow is designed to avoid unsupported clinical details.
+EndoSight uses a collection of historical medical and endoscopy reports as domain-specific reference material.
 
-In particular, the system should not invent:
-- Anatomical findings that were not provided.
-- Disease severity or classifications without supporting information.
-- Measurements or numerical values absent from the source.
-- Clinical conclusions that cannot be justified by the input.
+The retrieval pipeline consists of:
 
-Uncertain or missing information should remain subject to clinician review.
+- **BGE-M3:** Generates semantic embeddings.
+- **Qdrant:** Stores and retrieves vector representations.
+- **Semantic Retrieval:** Finds relevant medical reference content based on the supplied findings.
 
-## Technology Stack
+## RAG Workflow
 
-| Component | Technology |
+```text
+       Medical Knowledge Base
+                 |
+                 v
+            BGE-M3
+          Embeddings
+                 |
+                 v
+              Qdrant
+           Vector Store
+                 |
+                 v
+       Semantic Retrieval
+                 |
+                 v
+        Relevant Context
+                 |
+                 +----------+
+                            |
+Doctor's Transcript --------+
+                            |
+                            v
+                     LLM Processing
+                            |
+                            v
+                    Structured Report
+```
+
+The retrieval stage provides relevant context to support consistent medical terminology and report generation.
+
+---
+
+# 4. Language Model & Report Generation
+
+The local report-generation workflow uses **Qwen2.5 7B** through Ollama or LM Studio.
+
+The language model receives the transcribed findings and relevant retrieved context to produce a structured medical report.
+
+### Generation Principles
+
+- Preserve the information provided by the doctor.
+- Follow a consistent report structure.
+- Avoid inventing anatomical findings or clinical details.
+- Avoid generating unsupported measurements or severity classifications.
+- Flag uncertain information for review.
+
+The generated report is an editable draft, not a replacement for clinical judgment.
+
+---
+
+# 5. Human-in-the-Loop Workflow
+
+EndoSight is designed to assist clinicians rather than replace them.
+
+The doctor can review and edit the generated report before finalizing it.
+
+This keeps the clinician responsible for the final medical documentation and helps prevent unsupported AI-generated content from being treated as confirmed clinical information.
+
+---
+
+# 6. Technology Stack
+
+| Category | Technologies |
 |---|---|
+| Programming Languages | Python, TypeScript |
 | Frontend | Angular |
-| Backend | Python, FastAPI |
-| ASR | Whisper Large-v3 |
-| LLM | Qwen2.5 7B |
-| Embeddings | BGE-M3 |
+| Backend | FastAPI |
+| ASGI Server | Uvicorn |
+| Deep Learning | PyTorch |
+| Computer Vision | ResNet, U-Net |
+| Speech Recognition | Whisper Large-v3, Deepgram |
+| Language Models | Qwen2.5 7B |
+| RAG Framework | Retrieval-Augmented Generation |
+| Embedding Model | BGE-M3 |
 | Vector Database | Qdrant |
-| Local Inference | Ollama / LM Studio |
-| API Server | Uvicorn |
+| Local Model Runtime | Ollama, LM Studio |
+| API Communication | REST APIs, WebSockets |
 
-## Design Principles
+---
 
-### Human-in-the-Loop
-
-The system is designed to assist clinicians, not replace their judgment.
-
-Generated reports remain editable, and the clinician is responsible for reviewing the final content.
-
-### Privacy-Aware Architecture
-
-EndoSight explores local AI inference as an alternative to sending all clinical data to external AI services.
-
-This supports a more privacy-conscious workflow, although actual privacy and regulatory compliance also depend on deployment, access controls, storage, and operational practices.
-
-### Grounded Generation
-
-The RAG pipeline retrieves relevant reference content to provide additional context to the language model.
-
-The system prioritizes faithful representation of the doctor's input over generating missing clinical details.
-
-## Live Demo
+# 7. Live Demo
 
 Try the online report generator:
 
-**[Open EndoSight — Live Demo](https://medreport-tawny.vercel.app)**
+**[Open EndoSight — Live Report Generator](https://medreport-tawny.vercel.app)**
 
-## Repository
+# 8. Project Repository
 
-Source code:
-
-**[github.com/mmsmekawy/Whisper](https://github.com/mmsmekawy/Whisper)**
-
-## Project Context
-
-EndoSight is a graduation project focused on applying speech recognition, retrieval-augmented generation, and local language models to a real clinical documentation workflow.
-
-The project brings together AI engineering and full-stack software development to address a practical problem: reducing the manual effort involved in preparing endoscopy reports while keeping clinicians responsible for the final output.
+**[GitHub — EndoSight / Whisper](https://github.com/mmsmekawy/Whisper)**
 
 ---
+
+## Project Goal
+
+EndoSight brings together Computer Vision, Speech Recognition, and Retrieval-Augmented Generation in one endoscopy-focused application.
+
+By combining polyp segmentation with voice-driven medical documentation, the project explores how AI can support clinicians across image analysis and reporting workflows.
 
 <p align="center">
   <strong>EndoSight</strong>
   <br/>
-  AI-assisted clinical documentation.
+  AI-assisted endoscopy analysis and reporting.
 </p>
